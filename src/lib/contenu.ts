@@ -24,6 +24,8 @@ export interface FicheResume {
   aFiche: boolean;
   /** Nombre de blocs essentiels du cours. */
   nbBlocs?: number;
+  /** Identifiants des blocs essentiels, dans l'ordre du cours. */
+  blocs?: string[];
   /** Une fiche audio a-t-elle été synthétisée pour cette fiche ? */
   aPodcast?: boolean;
   /**

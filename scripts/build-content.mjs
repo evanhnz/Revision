@@ -365,6 +365,9 @@ async function main() {
     aCours: f.cours.length > 0,
     aFiche: false,
     nbBlocs: f.nbBlocs,
+    // Identifiants des blocs essentiels : le planificateur en a besoin pour
+    // toutes les fiches d'un objectif sans les déchiffrer une à une.
+    blocs: f.cours.filter((x) => x.type === 'bloc' && x.bloc.essentiel).map((x) => x.bloc.id),
     aPodcast: Boolean(f.podcast),
     aPretest: f.pretest.length > 0,
   });
