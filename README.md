@@ -47,25 +47,27 @@ ouverture en plein écran) :
 
 ## Le format d'une fiche
 
-Un fichier Markdown : un en-tête, puis cinq sections facultatives. La notice
-complète est dans [`NOTICE-FORMAT.md`](NOTICE-FORMAT.md).
+Un fichier Markdown : un en-tête, puis trois sections. La notice complète est
+dans [`NOTICE-FORMAT.md`](NOTICE-FORMAT.md).
 
 ```markdown
 ---
-titre: "Le dol"
-chemin: ["Droit des obligations", "Le contrat", "La formation du contrat"]
-ordre: 2
-tags: ["dol"]
+titre: "La police administrative : notion et contrôle"
+chemin: ["Droit administratif", "Police administrative"]
+contexte: "L2 · Séance 3"
 ---
 
-## Prétest        (3 à 16 QCM posés avant la première lecture)
-## Cours complet  (Markdown, sous-titres en ###)
-## Fiche simplifiée
-## Flashcards     (- q: "…" / r: "…")
-## Quiz           (question, options, reponse, explication)
+## Prétest        (facultatif : 3 à 16 QCM posés avant la première lecture)
+## Cours complet  (Markdown + blocs :::arret, :::definition, :::texte,
+                   :::etapes, :::comparer, :::retenir, :::fiabilite)
+## Questions      (vivier : chaque question vise un bloc par « sur: »)
 ```
 
-L'ancien format à deux niveaux (`matiere:` et `fascicule:`) reste lu.
+Les blocs contiennent ce qui est à savoir par cœur : la vue **Essentiel** du
+cours n'affiche qu'eux, et le mode **Me tester** masque leurs réponses. Chaque
+bloc essentiel doit avoir au moins une question dans le vivier, sinon la fiche
+est refusée. L'ancien format (Fiche simplifiée, Flashcards, Quiz) n'est plus
+accepté.
 
 Fichiers gérés, relatifs à `content/` :
 

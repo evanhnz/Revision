@@ -20,7 +20,10 @@ export interface FicheResume {
   nbQuiz: number;
   nbMots: number;
   aCours: boolean;
+  /** Toujours faux depuis le format v2 (plus de fiche simplifiée). */
   aFiche: boolean;
+  /** Nombre de blocs essentiels du cours. */
+  nbBlocs?: number;
   /** Une fiche audio a-t-elle été synthétisée pour cette fiche ? */
   aPodcast?: boolean;
   /**
@@ -77,6 +80,8 @@ export interface Flashcard {
   id: string;
   question: string;
   reponse: string;
+  /** Blocs du cours sur lesquels porte la question. */
+  blocs?: string[];
 }
 
 export interface QuestionQuiz {
@@ -85,7 +90,26 @@ export interface QuestionQuiz {
   options: string[];
   bonnes: number[];
   explication?: string;
+  blocs?: string[];
 }
+
+export type TypeBloc = 'arret' | 'definition' | 'texte' | 'etapes' | 'comparer' | 'retenir' | 'fiabilite';
+
+/**
+ * Un bloc du cours. Les champs sont déjà rendus en HTML par le build ;
+ * « liste » contient soit des lignes (étapes, à retenir), soit des critères
+ * de comparaison.
+ */
+export interface Bloc {
+  id: string;
+  type: TypeBloc;
+  nom: string | null;
+  essentiel: boolean;
+  champs: Record<string, string | string[]>;
+  liste: (string | { critere: string; valeurs: string[] })[];
+}
+
+export type SegmentCours = { type: 'md'; html: string } | { type: 'bloc'; bloc: Bloc };
 
 export interface Fiche {
   id: string;
@@ -94,8 +118,8 @@ export interface Fiche {
   fascicule: string;
   chemin: string[];
   tags: string[];
-  coursHtml: string;
-  ficheHtml: string;
+  contexte?: string | null;
+  cours: SegmentCours[];
   sommaire: { niveau: number; id: string; titre: string }[];
   flashcards: Flashcard[];
   quiz: QuestionQuiz[];

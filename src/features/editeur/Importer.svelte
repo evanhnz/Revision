@@ -163,7 +163,7 @@
                 {/if}
               </p>
               <p class="text-xs text-slate-500 dark:text-slate-400">
-                {c.origine}{#if c.analyse.meta} · {libelleChemin(c.analyse.meta.chemin)} · {c.analyse.flashcards.length} carte(s), {c.analyse.quiz.length} question(s){/if}
+                {c.origine}{#if c.analyse.meta} · {libelleChemin(c.analyse.meta.chemin)} · {(c.analyse.cours?.blocs ?? []).filter((b) => b.essentiel).length} bloc(s) essentiel(s), {c.analyse.questions?.length ?? 0} question(s){/if}
               </p>
               {#if !c.texte}
                 <p class="mt-1 text-sm text-red-600 dark:text-red-400">Format non pris en charge : seuls les fichiers texte (.md) s'importent.</p>

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Éditeur d'une fiche : l'en-tête et les cinq sections, en onglets, plus la
+   * Éditeur d'une fiche : l'en-tête et les trois sections, en onglets, plus la
    * source complète. Ce qui est enregistré est exactement le format standard,
    * celui qu'on peut aussi importer ou déposer à la main.
    */
@@ -10,15 +10,15 @@
     libelleChemin,
     nomTelechargement,
     telecharger,
-    type Carte,
     type FicheSource,
     type Question,
     type Terme,
   } from '../../lib/editeur/modele';
-  import { flashcardsEnYaml, questionsEnYaml } from '../../../scripts/lib/fiche.mjs';
-  import { rendreHtml } from '../../../scripts/lib/markdown.mjs';
+  import { questionsEnYaml } from '../../../scripts/lib/fiche.mjs';
+  import { rendreHtml, rendreHtmlEnLigne } from '../../../scripts/lib/markdown.mjs';
   import { construireIndexGlossaire } from '../../../scripts/lib/glossaire.mjs';
-  import ListeCartes from './ListeCartes.svelte';
+  import { rendreCours } from '../../lib/cours';
+  import type { SegmentCours } from '../../lib/contenu';
   import ListeQuestions from './ListeQuestions.svelte';
   import { BOUTON, BOUTON_DANGER, BOUTON_SECONDAIRE, CHAMP, CHAMP_CODE } from './styles';
 
@@ -35,7 +35,7 @@
   let { fiche, cheminInitial, chemins, glossaire, enregistrement, onenregistrer, onsupprimer, onsale }: Props =
     $props();
 
-  type Onglet = 'cours' | 'fiche' | 'flashcards' | 'quiz' | 'pretest' | 'source';
+  type Onglet = 'cours' | 'questions' | 'pretest' | 'source';
 
   // --- État initial, tiré de la source -------------------------------------
   const depart = fiche?.analyse;
@@ -47,15 +47,14 @@
   let chemin = $state<string[]>(depart?.meta?.chemin ?? cheminInitial);
   let ordre = $state<string>(depart?.meta && depart.meta.ordre !== 999 ? String(depart.meta.ordre) : '');
   let tags = $state((depart?.meta?.tags ?? []).join(', '));
+  let contexte = $state(depart?.meta?.contexte ?? '');
   let cours = $state(depart?.brut.cours ?? '');
-  let resume = $state(depart?.brut.fiche ?? '');
-  let cartes = $state<Carte[]>((depart?.flashcards ?? []).map((c) => ({ ...c })));
-  let quiz = $state<Question[]>(copieQuestions(depart?.quiz ?? []));
+  let questions = $state(depart?.brut.questions ?? '');
   let pretest = $state<Question[]>(copieQuestions(depart?.pretest ?? []));
 
   // Une fiche illisible (importée à la main avec une erreur) s'ouvre sur sa
   // source : les formulaires ne peuvent pas représenter ce qu'ils ne lisent pas.
-  let onglet = $state<Onglet>(lisible ? (depart?.brut.cours || !fiche ? 'cours' : depart?.brut.fiche ? 'fiche' : 'flashcards') : 'source');
+  let onglet = $state<Onglet>(lisible ? 'cours' : 'source');
   let source = $state(lisible ? '' : (fiche?.texte ?? ''));
   let erreurSource = $state('');
   let apercu = $state(false);
@@ -82,14 +81,13 @@
       {
         titre: titre.trim(),
         chemin,
+        contexte: contexte.trim() || undefined,
         ordre: Number.isFinite(ordreNum) ? ordreNum : 999,
         tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
       },
       {
         cours,
-        fiche: resume,
-        flashcards: flashcardsEnYaml(cartes.filter((c) => c.question.trim() || c.reponse.trim()).map((c) => ({ question: c.question.trim(), reponse: c.reponse.trim() }))),
-        quiz: questionsEnYaml(nettoyerQuestions(quiz)),
+        questions,
         pretest: questionsEnYaml(nettoyerQuestions(pretest)),
       },
     );
@@ -102,16 +100,9 @@
     const e: string[] = [];
     if (!titre.trim()) e.push('Le titre est obligatoire.');
     if (!chemin.length) e.push('Choisissez une catégorie.');
-    nettoyerQuestions(quiz).forEach((q, i) => {
-      if (q.options.length < 2) e.push(`Quiz, question ${i + 1} : au moins deux propositions.`);
-      else if (!q.bonnes.length) e.push(`Quiz, question ${i + 1} : cochez la bonne réponse.`);
-    });
     nettoyerQuestions(pretest).forEach((q, i) => {
       if (q.options.length < 2) e.push(`Prétest, question ${i + 1} : au moins deux propositions.`);
       else if (!q.bonnes.length) e.push(`Prétest, question ${i + 1} : cochez la bonne réponse.`);
-    });
-    cartes.forEach((c, i) => {
-      if (Boolean(c.question.trim()) !== Boolean(c.reponse.trim())) e.push(`Carte ${i + 1} : question et réponse sont toutes deux nécessaires.`);
     });
     return e;
   });
@@ -143,10 +134,9 @@
       chemin = a.meta.chemin;
       ordre = a.meta.ordre !== 999 ? String(a.meta.ordre) : '';
       tags = a.meta.tags.join(', ');
+      contexte = a.meta.contexte ?? '';
       cours = a.brut.cours;
-      resume = a.brut.fiche;
-      cartes = a.flashcards.map((c: Carte) => ({ ...c }));
-      quiz = copieQuestions(a.quiz);
+      questions = a.brut.questions;
       pretest = copieQuestions(a.pretest);
       erreurSource = '';
     }
@@ -161,6 +151,45 @@
     } catch (e) {
       return `<p class="text-red-600">Aperçu impossible : ${e instanceof Error ? e.message : e}</p>`;
     }
+  }
+
+  /**
+   * Aperçu du cours tel que la fiche l'affichera : les blocs de l'analyse sont
+   * rendus ici comme le build les rend, puis confiés au même affichage.
+   */
+  function segmentsApercu(): SegmentCours[] {
+    const enLigne = (t: string) => rendreHtmlEnLigne(t, indexGlossaire, {});
+    return analyse.cours.segments.map((s: any, i: number) =>
+      s.type === 'md'
+        ? { type: 'md', html: rendreHtml(s.md, indexGlossaire, {}) }
+        : {
+            type: 'bloc',
+            bloc: {
+              id: `apercu-${i}`,
+              type: s.bloc.type,
+              nom: s.bloc.nom,
+              essentiel: s.bloc.essentiel,
+              champs: Object.fromEntries(
+                Object.entries(s.bloc.champs as Record<string, string | string[]>).map(([k, v]) => [
+                  k,
+                  Array.isArray(v) ? v.map(enLigne) : k === 'texte' && s.bloc.type === 'fiabilite' ? rendreHtml(v, indexGlossaire, {}) : enLigne(v),
+                ]),
+              ),
+              liste: s.bloc.liste.map((el: any) =>
+                typeof el === 'string' ? enLigne(el) : { critere: enLigne(el.critere), valeurs: el.valeurs.map(enLigne) },
+              ),
+            },
+          },
+    );
+  }
+  function apercuCours(noeud: HTMLElement) {
+    $effect(() => {
+      try {
+        rendreCours(noeud, segmentsApercu(), { vue: 'complet', tester: false });
+      } catch (e) {
+        noeud.textContent = `Aperçu impossible : ${e instanceof Error ? e.message : e}`;
+      }
+    });
   }
 
   // --- Catégorie ---------------------------------------------------------
@@ -189,10 +218,8 @@
 
   const onglets: { id: Onglet; libelle: string; compte?: () => number }[] = [
     { id: 'pretest', libelle: 'Prétest', compte: () => nettoyerQuestions(pretest).length },
-    { id: 'cours', libelle: 'Cours complet' },
-    { id: 'fiche', libelle: 'Fiche simplifiée' },
-    { id: 'flashcards', libelle: 'Flashcards', compte: () => cartes.filter((c) => c.question.trim()).length },
-    { id: 'quiz', libelle: 'Quiz', compte: () => nettoyerQuestions(quiz).length },
+    { id: 'cours', libelle: 'Cours complet', compte: () => analyse.cours.blocs.filter((b: any) => b.essentiel).length },
+    { id: 'questions', libelle: 'Questions', compte: () => analyse.questions.length },
     { id: 'source', libelle: 'Source .md' },
   ];
 </script>
@@ -228,6 +255,10 @@
         <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Mots-clés</span>
         <input type="text" class={CHAMP} bind:value={tags} placeholder="dol, nullité" />
       </label>
+      <label class="block sm:col-span-2">
+        <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Contexte (facultatif)</span>
+        <input type="text" class={CHAMP} bind:value={contexte} placeholder="L2 · Séance 3" />
+      </label>
     </div>
   {/if}
 
@@ -253,31 +284,36 @@
   {/if}
 
   <!-- Contenu de l'onglet -->
-  {#if onglet === 'cours' || onglet === 'fiche'}
+  {#if onglet === 'cours'}
     <div>
       <div class="mb-2 flex items-center gap-2">
         <p class="flex-1 text-xs text-slate-500 dark:text-slate-400">
-          Markdown : <code>### Titre de partie</code>, <code>**gras**</code>, <code>*italique*</code>,
-          <code>- liste</code>, tableaux. Les termes du glossaire sont soulignés automatiquement.
+          Markdown pour l'explication (<code>### Partie</code>, <code>#### Sous-partie</code>, <code>**gras**</code>),
+          blocs <code>:::arret</code>, <code>:::definition</code>, <code>:::texte</code>, <code>:::etapes</code>,
+          <code>:::comparer</code>, <code>:::retenir</code> pour l'essentiel, références <code>[[art. 1137 C. civ.]]</code>
+          ou <code>[[?à vérifier]]</code>. Voir la notice (Importer → Copier la notice).
         </p>
         <button type="button" class={BOUTON_SECONDAIRE} onclick={() => (apercu = !apercu)}>
           {apercu ? 'Écrire' : 'Aperçu'}
         </button>
       </div>
       {#if apercu}
-        <div class="contenu min-h-64 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          {@html rendu(onglet === 'cours' ? cours : resume)}
+        <div class="cours-v2 min-h-64 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div use:apercuCours></div>
         </div>
-      {:else if onglet === 'cours'}
-        <textarea class={CHAMP_CODE} rows="22" bind:value={cours} placeholder={'### I. Première partie\n\nLe texte du cours…'}></textarea>
       {:else}
-        <textarea class={CHAMP_CODE} rows="16" bind:value={resume} placeholder={'- **Texte** : art. 1137 C. civ.\n- **Idée clé** : …'}></textarea>
+        <textarea class={CHAMP_CODE} rows="26" bind:value={cours} placeholder={':::arret\nnom: "Morsang-sur-Orge"\njuridiction: "CE, Ass."\ndate: "27 octobre 1995"\nportee: "…"\n:::'}></textarea>
       {/if}
     </div>
-  {:else if onglet === 'flashcards'}
-    <ListeCartes bind:cartes />
-  {:else if onglet === 'quiz'}
-    <ListeQuestions bind:questions={quiz} nature="quiz" />
+  {:else if onglet === 'questions'}
+    <div>
+      <p class="mb-2 text-xs text-slate-500 dark:text-slate-400">
+        Le vivier de questions. Chacune vise un bloc du cours par son nom (<code>sur:</code>) ; chaque bloc essentiel
+        doit en avoir au moins une. Question ouverte : <code>q</code> et <code>r</code>. QCM : <code>q</code>,
+        <code>options</code>, <code>reponse</code>, <code>explication</code>.
+      </p>
+      <textarea class={CHAMP_CODE} rows="26" bind:value={questions} spellcheck="false" placeholder={'- sur: "Morsang-sur-Orge"\n  q: "…"\n  r: "…"'}></textarea>
+    </div>
   {:else if onglet === 'pretest'}
     <ListeQuestions bind:questions={pretest} nature="pretest" />
   {:else}

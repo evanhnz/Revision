@@ -239,8 +239,10 @@
   }
 
   const titresExistants = $derived(new Set((contenu?.fiches ?? []).map((f) => f.analyse.meta?.titre.toLowerCase() ?? '')));
-  const totalCartes = $derived((contenu?.fiches ?? []).reduce((n, f) => n + f.analyse.flashcards.length, 0));
-  const totalQuiz = $derived((contenu?.fiches ?? []).reduce((n, f) => n + f.analyse.quiz.length, 0));
+  const totalBlocs = $derived(
+    (contenu?.fiches ?? []).reduce((n, f) => n + (f.analyse.cours?.blocs ?? []).filter((b: any) => b.essentiel).length, 0),
+  );
+  const totalQuestions = $derived((contenu?.fiches ?? []).reduce((n, f) => n + (f.analyse.questions?.length ?? 0), 0));
 </script>
 
 {#if nonConfigure}
@@ -358,7 +360,7 @@
             </p>
           </div>
           <div class="grid gap-3 sm:grid-cols-4">
-            {#each [[contenu.fiches.length, 'fiches'], [totalCartes, 'flashcards'], [totalQuiz, 'questions de quiz'], [contenu.glossaire.length, 'termes de glossaire']] as [n, l] (l)}
+            {#each [[contenu.fiches.length, 'fiches'], [totalBlocs, 'blocs essentiels'], [totalQuestions, 'questions'], [contenu.glossaire.length, 'termes de glossaire']] as [n, l] (l)}
               <div class={CARTE}>
                 <p class="text-2xl font-bold text-slate-900 dark:text-white">{n}</p>
                 <p class="text-sm text-slate-500 dark:text-slate-400">{l}</p>

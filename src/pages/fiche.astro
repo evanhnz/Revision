@@ -13,6 +13,7 @@ import Base from '../layouts/Base.astro';
     </nav>
 
     <header class="mb-5">
+      <p id="contexte" class="mb-1 hidden font-mono text-xs font-semibold tracking-wider text-indigo-700 uppercase dark:text-indigo-300"></p>
       <div class="flex flex-wrap items-start gap-3">
         <h1 id="titre" class="min-w-0 flex-1 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white"></h1>
         <a
@@ -42,21 +43,29 @@ import Base from '../layouts/Base.astro';
       <audio id="podcast-lecteur" class="mt-3 hidden w-full" controls preload="none"></audio>
     </section>
 
-    <!-- Bascule cours complet / fiche simplifiée -->
+    <!-- Vue du cours : complet ou essentiel, et mode « Me tester » -->
     <div class="sticky top-[57px] z-30 -mx-4 mb-5 border-b border-slate-200 bg-slate-50/95 px-4 py-2 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
       <div class="flex flex-wrap items-center gap-2">
-        <div class="inline-flex rounded-lg border border-slate-300 p-0.5 dark:border-slate-700" role="tablist">
-          <button id="onglet-cours" role="tab" class="rounded-md px-3 py-1.5 text-sm font-medium">Cours complet</button>
-          <button id="onglet-simplifiee" role="tab" class="rounded-md px-3 py-1.5 text-sm font-medium">Fiche simplifiée</button>
+        <div class="inline-flex rounded-lg border border-slate-300 p-0.5 dark:border-slate-700" role="group" aria-label="Vue du cours">
+          <button id="vue-complet" type="button" class="min-h-10 rounded-md px-3 text-sm font-medium">Cours complet</button>
+          <button id="vue-essentiel" type="button" class="min-h-10 rounded-md px-3 text-sm font-medium">Essentiel</button>
         </div>
+        <button
+          id="bouton-tester"
+          type="button"
+          aria-pressed="false"
+          class="min-h-10 rounded-lg border border-slate-300 px-3 text-sm font-medium transition dark:border-slate-700"
+        >Me tester</button>
+        <p id="compteur-test" class="hidden text-sm text-slate-600 dark:text-slate-400" aria-live="polite"></p>
+        <button id="tout-afficher" type="button" class="hidden min-h-10 rounded-lg px-2 text-sm font-medium text-indigo-700 hover:underline dark:text-indigo-300">Tout afficher</button>
         <div class="ml-auto flex flex-wrap items-center gap-2">
-          <button id="bouton-flashcards" class="hidden rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200">
-            🃏 Réviser (<span id="nb-cartes">0</span>)
+          <button id="bouton-flashcards" class="hidden min-h-10 rounded-lg bg-slate-900 px-3 text-sm font-medium text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200">
+            Questions (<span id="nb-cartes">0</span>)
           </button>
-          <button id="bouton-quiz" class="hidden rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
-            🎯 Quiz (<span id="nb-quiz">0</span>)
+          <button id="bouton-quiz" class="hidden min-h-10 rounded-lg border border-slate-300 px-3 text-sm font-medium transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
+            QCM (<span id="nb-quiz">0</span>)
           </button>
-          <button id="bouton-lu" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
+          <button id="bouton-lu" class="min-h-10 rounded-lg border border-slate-300 px-3 text-sm font-medium transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
             Marquer comme lue
           </button>
         </div>
@@ -75,7 +84,9 @@ import Base from '../layouts/Base.astro';
       <div class="min-w-0 flex-1">
         <!-- Prétest : rempli par src/lib/pretest.ts, avant la première lecture. -->
         <div id="pretest" class="mb-6 hidden"></div>
-        <div id="contenu" class="contenu"></div>
+        <div class="cours-v2">
+          <div id="contenu"></div>
+        </div>
         <p id="section-vide" class="hidden rounded-xl bg-slate-100 px-4 py-6 text-center text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400"></p>
 
         <!-- Navigation fiche précédente / suivante -->
@@ -97,60 +108,91 @@ import Base from '../layouts/Base.astro';
   import { activerGlossaire } from '../lib/glossaire';
   import { installerLecteurPodcast } from '../lib/podcast';
   import { lien, notifier, parametreUrl } from '../lib/ui';
+  import { rendreCours, type VueCours } from '../lib/cours';
 
   let fiche: Fiche;
-  let vue: 'cours' | 'simplifiee' = 'cours';
+  let vue: VueCours = 'complet';
+  let tester = false;
 
   const CLASSES_ACTIF = 'bg-slate-900 text-white dark:bg-white dark:text-slate-900';
   const CLASSES_INACTIF = 'text-slate-600 dark:text-slate-300';
 
-  function majOnglets() {
-    const cours = document.getElementById('onglet-cours')!;
-    const simplifiee = document.getElementById('onglet-simplifiee')!;
-    cours.className = `rounded-md px-3 py-1.5 text-sm font-medium ${vue === 'cours' ? CLASSES_ACTIF : CLASSES_INACTIF}`;
-    simplifiee.className = `rounded-md px-3 py-1.5 text-sm font-medium ${vue === 'simplifiee' ? CLASSES_ACTIF : CLASSES_INACTIF}`;
-    cours.setAttribute('aria-selected', String(vue === 'cours'));
-    simplifiee.setAttribute('aria-selected', String(vue === 'simplifiee'));
+  function memoriser(cle: string, valeur: string) {
+    try {
+      localStorage.setItem(cle, valeur);
+    } catch {
+      /* navigation privée */
+    }
+  }
+  function relire(cle: string): string | null {
+    try {
+      return localStorage.getItem(cle);
+    } catch {
+      return null;
+    }
+  }
+
+  function majCommandes() {
+    for (const [id, valeur] of [['vue-complet', 'complet'], ['vue-essentiel', 'essentiel']] as const) {
+      const bouton = document.getElementById(id)!;
+      bouton.className = `min-h-10 rounded-md px-3 text-sm font-medium ${vue === valeur ? CLASSES_ACTIF : CLASSES_INACTIF}`;
+      bouton.setAttribute('aria-pressed', String(vue === valeur));
+    }
+    const t = document.getElementById('bouton-tester')!;
+    t.setAttribute('aria-pressed', String(tester));
+    t.className = `min-h-10 rounded-lg border px-3 text-sm font-medium transition ${
+      tester
+        ? 'border-indigo-700 bg-indigo-700 text-white dark:border-indigo-400 dark:bg-indigo-500'
+        : 'border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800'
+    }`;
   }
 
   async function afficherSection() {
     const conteneur = document.getElementById('contenu')!;
     const vide = document.getElementById('section-vide')!;
-    const html = vue === 'cours' ? fiche.coursHtml : fiche.ficheHtml;
+    const compteur = document.getElementById('compteur-test')!;
+    const toutAfficher = document.getElementById('tout-afficher')!;
 
-    if (!html) {
-      conteneur.innerHTML = '';
-      vide.textContent =
-        vue === 'cours'
-          ? 'Cette fiche ne comporte pas de section « ## Cours complet ».'
-          : 'Cette fiche ne comporte pas de section « ## Fiche simplifiée ».';
+    if (!fiche.cours?.length) {
+      conteneur.replaceChildren();
+      vide.textContent = 'Cette fiche ne comporte pas de cours.';
       vide.classList.remove('hidden');
       return;
     }
     vide.classList.add('hidden');
-    // Le HTML vient du contenu déchiffré, produit par notre propre pipeline de build.
-    conteneur.innerHTML = html;
+    const rendu = rendreCours(conteneur, fiche.cours, {
+      vue,
+      tester,
+      onrevele: (affiches, total) => {
+        compteur.textContent = `Réponses affichées : ${affiches} / ${total}`;
+        toutAfficher.classList.toggle('hidden', !tester || affiches >= total);
+      },
+    });
+    compteur.classList.toggle('hidden', !tester);
+    toutAfficher.onclick = () => rendu.toutAfficher();
+    if (vue === 'essentiel' && !conteneur.childElementCount) {
+      vide.textContent = 'Ce cours ne contient aucun bloc à apprendre par cœur.';
+      vide.classList.remove('hidden');
+    }
     await activerGlossaire(conteneur);
 
-    // Sommaire (uniquement pour le cours complet).
+    // Sommaire : seulement pour le cours complet, où tous les titres existent.
     const sommaire = document.getElementById('sommaire')!;
     sommaire.innerHTML = '';
-    if (vue === 'cours') {
+    sommaire.parentElement!.classList.toggle('hidden', vue !== 'complet' || !fiche.sommaire.length);
+    if (vue === 'complet') {
       for (const entree of fiche.sommaire) {
         const a = document.createElement('a');
         a.href = `#${entree.id}`;
-        a.className = `block truncate rounded px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-800 ${
-          entree.niveau > 2 ? 'pl-4 text-slate-500 dark:text-slate-400' : 'font-medium text-slate-700 dark:text-slate-200'
+        a.className = `block truncate rounded px-2 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 ${
+          entree.niveau > 3 ? 'pl-5 text-slate-600 dark:text-slate-400' : 'font-medium text-slate-700 dark:text-slate-200'
         }`;
         a.textContent = entree.titre;
         sommaire.appendChild(a);
       }
     }
-    try {
-      localStorage.setItem('revinsp.vue-fiche', vue);
-    } catch {
-      /* navigation privée */
-    }
+    memoriser('revinsp.vue-cours', vue);
+    memoriser('revinsp.tester', tester ? '1' : '0');
   }
 
   async function marquerLue() {
@@ -179,8 +221,8 @@ import Base from '../layouts/Base.astro';
     const bouton = document.getElementById('bouton-lu') as HTMLButtonElement;
     bouton.textContent = lu ? '✓ Fiche lue' : 'Marquer comme lue';
     bouton.className = lu
-      ? 'rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-      : 'rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800';
+      ? 'min-h-10 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-sm font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+      : 'min-h-10 rounded-lg border border-slate-300 px-3 text-sm font-medium transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800';
     bouton.disabled = lu;
   }
 
@@ -194,6 +236,11 @@ import Base from '../layouts/Base.astro';
     fiche = await chargerFiche(id);
     document.title = `${fiche.titre} · Révisions`;
     document.getElementById('titre')!.textContent = fiche.titre;
+    if (fiche.contexte) {
+      const contexte = document.getElementById('contexte')!;
+      contexte.textContent = `${fiche.matiere} · ${fiche.contexte}`;
+      contexte.classList.remove('hidden');
+    }
     document.getElementById('fil')!.textContent = (fiche.chemin ?? [fiche.matiere, fiche.fascicule]).join(' › ');
     document.getElementById('retour')!.setAttribute(
       'href',
@@ -243,25 +290,18 @@ import Base from '../layouts/Base.astro';
     });
     document.getElementById('bouton-lu')!.addEventListener('click', () => void marquerLue());
 
-    // Onglets cours / fiche simplifiée.
-    let memorisee: string | null = null;
-    try {
-      memorisee = localStorage.getItem('revinsp.vue-fiche');
-    } catch {
-      /* navigation privée */
-    }
-    vue = memorisee === 'simplifiee' && fiche.ficheHtml ? 'simplifiee' : fiche.coursHtml ? 'cours' : 'simplifiee';
-    document.getElementById('onglet-cours')!.addEventListener('click', async () => {
-      vue = 'cours';
-      majOnglets();
+    // Vue du cours et mode « Me tester », mémorisés d'une fiche à l'autre.
+    vue = relire('revinsp.vue-cours') === 'essentiel' ? 'essentiel' : 'complet';
+    tester = relire('revinsp.tester') === '1';
+    const changer = async (maj: () => void) => {
+      maj();
+      majCommandes();
       await afficherSection();
-    });
-    document.getElementById('onglet-simplifiee')!.addEventListener('click', async () => {
-      vue = 'simplifiee';
-      majOnglets();
-      await afficherSection();
-    });
-    majOnglets();
+    };
+    document.getElementById('vue-complet')!.addEventListener('click', () => changer(() => (vue = 'complet')));
+    document.getElementById('vue-essentiel')!.addEventListener('click', () => changer(() => (vue = 'essentiel')));
+    document.getElementById('bouton-tester')!.addEventListener('click', () => changer(() => (tester = !tester)));
+    majCommandes();
     await afficherSection();
 
     // Fiches précédente / suivante dans l'ordre du fascicule.

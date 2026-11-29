@@ -26,6 +26,7 @@ export interface Carte {
 export interface Meta {
   titre: string;
   chemin: string[];
+  contexte?: string;
   ordre: number;
   tags: string[];
 }
@@ -34,7 +35,12 @@ export interface Analyse {
   erreurs: string[];
   avertissements: string[];
   meta: Meta | null;
-  brut: { pretest: string; cours: string; fiche: string; flashcards: string; quiz: string };
+  brut: { pretest: string; cours: string; questions: string };
+  /** Segments du cours (Markdown et blocs) et blocs, voir scripts/lib/blocs.mjs. */
+  cours: { segments: any[]; blocs: any[] };
+  /** Vivier de questions validé. */
+  questions: any[];
+  /** Dérivés du vivier : questions ouvertes et QCM. */
   flashcards: Carte[];
   quiz: Question[];
   pretest: Question[];

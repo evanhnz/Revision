@@ -1,40 +1,36 @@
 /**
- * Format standard d'une fiche : lecture, validation et écriture.
+ * Format standard d'une fiche (version 2) : lecture, validation et écriture.
  *
  * Ce module est partagé par le build (Node) et par l'éditeur intégré
  * (navigateur). Il ne dépend donc d'aucun module Node : une fiche déposée à la
  * main, importée dans l'éditeur ou écrite par lui passe par exactement les
  * mêmes règles, et l'éditeur réécrit exactement le format qu'il sait relire.
  *
- * Le format :
+ * Le format, détaillé dans NOTICE-FORMAT.md :
  *
  *   ---
- *   titre: "Les vices du consentement"
- *   chemin: ["Droit des obligations", "Le contrat", "La formation du contrat"]
- *   ordre: 3
- *   tags: [erreur, dol, violence]
+ *   titre: "La police administrative"
+ *   chemin: ["Droit administratif", "Police administrative"]
+ *   contexte: "L2 · Séance 3"
  *   ---
  *
- *   ## Prétest         (liste YAML, format du quiz)
- *   ## Cours complet   (Markdown)
- *   ## Fiche simplifiée (Markdown)
- *   ## Flashcards      (liste YAML : q / r)
- *   ## Quiz            (liste YAML : question / options / reponse / explication)
+ *   ## Prétest         (facultatif ; liste YAML, format QCM)
+ *   ## Cours complet   (Markdown + blocs :::arret, :::definition…)
+ *   ## Questions       (liste YAML : sur / q / r, ou sur / q / options / reponse)
  *
- * Toutes les sections sont facultatives. L'ancien couple « matiere » +
- * « fascicule » reste accepté et se lit comme un chemin à deux niveaux.
+ * L'ancien format (Fiche simplifiée, Flashcards, Quiz, matiere/fascicule)
+ * est refusé avec un message explicite.
  */
 import YAML from 'yaml';
-import { frontMatterSchema, flashcardSchema, quizSchema } from './schema.mjs';
+import { frontMatterSchema, quizSchema } from './schema.mjs';
 import { decouperSections } from './markdown.mjs';
+import { analyserCours, analyserQuestions } from './blocs.mjs';
 
 /** Ordre et titres canoniques des sections, tels que l'éditeur les écrit. */
 export const SECTIONS_CANONIQUES = [
   { cle: 'pretest', titre: 'Prétest', yaml: true },
   { cle: 'cours', titre: 'Cours complet', yaml: false },
-  { cle: 'fiche', titre: 'Fiche simplifiée', yaml: false },
-  { cle: 'flashcards', titre: 'Flashcards', yaml: true },
-  { cle: 'quiz', titre: 'Quiz', yaml: true },
+  { cle: 'questions', titre: 'Questions', yaml: true },
 ];
 
 /** Bornes du vivier de prétest : en dehors, simple avertissement. */
@@ -99,6 +95,10 @@ const messages = (r) => r.error.issues.map((i) => i.message).join(' ; ');
  * Ne lève jamais : tout problème est rapporté dans « erreurs » (la fiche est
  * alors refusée) ou « avertissements » (elle est acceptée). Retourne aussi les
  * sections brutes, dont l'éditeur a besoin pour pré-remplir ses onglets.
+ *
+ * « flashcards » et « quiz » sont dérivés du vivier de questions (questions
+ * ouvertes et QCM) : ils alimentent les écrans de révision existants en
+ * attendant le moteur d'exercices qui portera sur les blocs eux-mêmes.
  */
 export function analyserFiche(texte) {
   const erreurs = [];
@@ -107,7 +107,9 @@ export function analyserFiche(texte) {
     erreurs,
     avertissements,
     meta: null,
-    brut: { pretest: '', cours: '', fiche: '', flashcards: '', quiz: '' },
+    brut: { pretest: '', cours: '', questions: '' },
+    cours: { segments: [], blocs: [] },
+    questions: [],
     flashcards: [],
     quiz: [],
     pretest: [],
@@ -131,27 +133,43 @@ export function analyserFiche(texte) {
   }
   resultat.meta = fm.data;
 
-  const { sections, inconnues } = decouperSections(entete.corps);
+  const { sections, inconnues, anciennes } = decouperSections(entete.corps);
   resultat.brut = sections;
+  if (anciennes.length) {
+    erreurs.push(
+      `sections de l'ancien format, qui ne sont plus lues : ${anciennes.map((t) => `« ## ${t} »`).join(', ')}. ` +
+        'Une fiche compte désormais « ## Prétest », « ## Cours complet » et « ## Questions » (voir la notice).',
+    );
+  }
   if (inconnues.length) {
     avertissements.push(
       `titres « ## » non reconnus, rattachés à la section précédente : ${inconnues.join(', ')}.`,
     );
   }
-  if (!Object.values(sections).some((s) => s.trim())) {
-    avertissements.push('aucune section remplie : la fiche est vide.');
+
+  if (!sections.cours.trim()) erreurs.push('section « ## Cours complet » absente ou vide.');
+  const cours = analyserCours(sections.cours);
+  erreurs.push(...cours.erreurs);
+  avertissements.push(...cours.avertissements);
+  resultat.cours = { segments: cours.segments, blocs: cours.blocs };
+  if (sections.cours.trim() && !cours.blocs.some((b) => b.essentiel)) {
+    avertissements.push('le cours ne contient aucun bloc essentiel : la vue Essentiel sera vide.');
   }
 
-  for (const item of lireListe(sections.flashcards, 'Flashcards', erreurs)) {
-    const r = flashcardSchema.safeParse(item);
-    if (r.success) resultat.flashcards.push(r.data);
-    else erreurs.push(`Flashcards : ${messages(r)}`);
+  const vivier = lireListe(sections.questions, 'Questions', erreurs);
+  if (cours.blocs.some((b) => b.essentiel) && !sections.questions.trim()) {
+    erreurs.push('section « ## Questions » absente ou vide : chaque bloc essentiel doit avoir au moins une question.');
+  } else {
+    const q = analyserQuestions(vivier, cours.blocs);
+    erreurs.push(...q.erreurs);
+    avertissements.push(...q.avertissements);
+    resultat.questions = q.questions;
   }
-  for (const item of lireListe(sections.quiz, 'Quiz', erreurs)) {
-    const r = quizSchema.safeParse(item);
-    if (r.success) resultat.quiz.push(r.data);
-    else erreurs.push(`Quiz : ${messages(r)}`);
+  for (const x of resultat.questions) {
+    if (x.options) resultat.quiz.push({ question: x.q, options: x.options, bonnes: x.bonnes, explication: x.explication });
+    else resultat.flashcards.push({ question: x.q, reponse: x.r });
   }
+
   for (const item of lireListe(sections.pretest, 'Prétest', erreurs)) {
     const r = quizSchema.safeParse(item);
     if (r.success) resultat.pretest.push(r.data);
@@ -164,19 +182,12 @@ export function analyserFiche(texte) {
         'au hasard, et un vivier fourni évite que deux passages se ressemblent.',
     );
   }
-
-  // Deux cartes identiques auraient le même identifiant de révision.
-  const doublons = (liste, nom) => {
-    const vus = new Set();
-    for (const { question } of liste) {
-      const cle = question.trim().toLowerCase();
-      if (vus.has(cle)) erreurs.push(`${nom} : question en double « ${question.slice(0, 70)} ».`);
-      vus.add(cle);
-    }
-  };
-  doublons(resultat.flashcards, 'Flashcards');
-  doublons(resultat.quiz, 'Quiz');
-  doublons(resultat.pretest, 'Prétest');
+  const vus = new Set();
+  for (const { question } of resultat.pretest) {
+    const cle = question.trim().toLowerCase();
+    if (vus.has(cle)) erreurs.push(`Prétest : question en double « ${question.slice(0, 70)} ».`);
+    vus.add(cle);
+  }
 
   return resultat;
 }
@@ -207,19 +218,16 @@ export function questionsEnYaml(questions) {
   );
 }
 
-export function flashcardsEnYaml(cartes) {
-  return listeEnYaml(cartes.map((c) => ({ q: c.question, r: c.reponse })));
-}
-
 /**
  * Écrit une fiche au format standard.
  *
- * @param meta     { titre, chemin, ordre?, tags? }
- * @param sections { pretest, cours, fiche, flashcards, quiz } — texte brut
- *                 (Markdown pour cours/fiche, YAML pour les listes)
+ * @param meta     { titre, chemin, contexte?, ordre?, tags? }
+ * @param sections { pretest, cours, questions } — texte brut
+ *                 (Markdown pour le cours, YAML pour les listes)
  */
 export function ecrireFiche(meta, sections) {
   const entete = { titre: meta.titre, chemin: meta.chemin };
+  if (meta.contexte) entete.contexte = meta.contexte;
   if (meta.ordre !== undefined && meta.ordre !== null && meta.ordre !== 999) entete.ordre = meta.ordre;
   entete.tags = meta.tags ?? [];
   const yamlEntete = YAML.stringify(entete, { ...optionsYaml, flowCollectionPadding: false })

@@ -24,6 +24,7 @@ import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { analyserFiche } from './lib/fiche.mjs';
+import { coursEnProse } from './lib/blocs.mjs';
 import YAML from 'yaml';
 import config from '../site.config.mjs';
 import { decouperSections } from './lib/markdown.mjs';
@@ -174,12 +175,11 @@ async function main() {
     const analyse = analyserFiche(await readFile(complet, 'utf8'));
     if (!analyse.meta) continue;
 
-    const sections = analyse.brut;
     const script = ecrireScript({
       titre: analyse.meta.titre,
       matiere: analyse.meta.chemin[0],
       fascicule: analyse.meta.chemin.slice(1).join(', '),
-      cours: sections.cours,
+      cours: coursEnProse(analyse.cours.segments),
       glossaire,
     });
     const ficheId = await idStable(relatif);

@@ -118,14 +118,17 @@ for (const chemin of fiches.sort()) {
   }
 
   const duQuiz = new Set(
-    parserListeYaml(sections.quiz, `${chemin} (## Quiz)`)
-      .map((q) => (typeof q.question === 'string' ? normaliser(q.question) : ''))
+    parserListeYaml(sections.questions, `${chemin} (## Questions)`)
+      .map((q) => {
+        const texte = q?.q ?? q?.question;
+        return typeof texte === 'string' ? normaliser(texte) : '';
+      })
       .filter(Boolean),
   );
   for (const q of valides) {
     if (duQuiz.has(normaliser(q.question))) {
       erreurs += 1;
-      console.log(`✗ ${chemin} : « ${q.question} » est déjà une question du quiz`);
+      console.log(`✗ ${chemin} : « ${q.question} » est déjà une question du vivier`);
     }
   }
 }

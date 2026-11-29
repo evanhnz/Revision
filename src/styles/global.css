@@ -179,6 +179,93 @@ dfn.terme-glossaire:focus-visible {
   font-style: normal;
 }
 
+/* --- Cours v2 : largeur de lecture et blocs ------------------------------ */
+/* Colonne plafonnée en caractères (référentiel UX, T07-12 et T07-13), texte
+   non justifié (T07-14), interligne généreux pour un texte long (T07-11). */
+.cours-v2 {
+  max-width: 68ch;
+}
+.cours-v2 .contenu {
+  line-height: 1.65;
+}
+.cours-v2 .contenu h3 {
+  @apply mt-10 font-serif text-2xl;
+}
+.cours-v2 .contenu h4 {
+  @apply mt-7 font-serif text-xl;
+}
+
+/* Références : pastille, et pour une référence douteuse un libellé « à
+   vérifier » en toutes lettres — jamais la couleur seule (T08-10). */
+.ref {
+  @apply rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[0.8125em] whitespace-nowrap text-indigo-800
+         dark:bg-indigo-950/70 dark:text-indigo-200;
+}
+.ref-verifier {
+  @apply bg-amber-50 text-amber-900 dark:bg-amber-950/70 dark:text-amber-200;
+}
+
+.bloc {
+  @apply my-6 rounded-xl border border-slate-200 bg-white px-5 py-4 text-[0.98rem] leading-relaxed
+         dark:border-slate-800 dark:bg-slate-900;
+}
+.bloc-entete {
+  @apply mb-2 flex flex-wrap items-center gap-x-2 gap-y-1;
+}
+.bloc-etiquette {
+  @apply rounded bg-slate-100 px-2 py-0.5 text-[0.7rem] font-semibold tracking-wider text-slate-700 uppercase
+         dark:bg-slate-800 dark:text-slate-300;
+}
+.bloc-etiquette-forte {
+  @apply bg-indigo-700 text-white dark:bg-indigo-500 dark:text-white;
+}
+.bloc-titre {
+  @apply font-semibold text-slate-900 dark:text-white;
+}
+.bloc-meta {
+  @apply font-mono text-sm text-slate-600 dark:text-slate-400;
+}
+.bloc-encart {
+  @apply mt-3 rounded-lg bg-slate-50 px-3.5 py-2.5 dark:bg-slate-800/60;
+}
+.bloc-formule {
+  @apply font-serif italic;
+}
+.bloc-retenir {
+  @apply border-indigo-700 bg-indigo-700 text-white dark:border-indigo-500 dark:bg-indigo-900;
+}
+.bloc-retenir .bloc-etiquette {
+  @apply bg-white/15 text-white;
+}
+.bloc-retenir .ref {
+  @apply bg-white/15 text-white;
+}
+.bloc-fiabilite {
+  @apply border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-100;
+}
+.bloc-renvoi {
+  @apply mt-3 inline-block rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-xs text-slate-700
+         dark:bg-slate-800 dark:text-slate-300;
+}
+.bloc-reveler {
+  @apply mt-3 min-h-11 w-full rounded-lg border border-dashed border-indigo-300 bg-indigo-50/60 px-4 text-sm font-semibold
+         text-indigo-800 transition hover:bg-indigo-100 dark:border-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-200
+         dark:hover:bg-indigo-950/70;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bloc-revele {
+    animation: bloc-apparition 0.18s ease-out;
+  }
+}
+@keyframes bloc-apparition {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* Animation de retournement des flashcards. */
 .carte-3d {
   perspective: 1400px;

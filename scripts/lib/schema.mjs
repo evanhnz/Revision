@@ -16,9 +16,11 @@ export const frontMatterSchema = z
     titre: z.union([z.string(), z.number()]).transform((v) => String(v).trim()),
     /** Chemin dans l'arborescence, de la matière à la sous-catégorie. */
     chemin: z.union([z.array(segment), segment]).optional(),
-    /** Ancien format, lu comme un chemin à deux niveaux. */
-    matiere: segment.optional(),
-    fascicule: segment.optional(),
+    /** Ligne courte affichée au-dessus du titre (niveau, séance). */
+    contexte: segment.optional(),
+    /** Ancien format : refusé, voir plus bas. */
+    matiere: z.unknown().optional(),
+    fascicule: z.unknown().optional(),
     ordre: z.coerce.number().int().default(999),
     tags: z
       .union([z.array(segment), segment])
@@ -30,8 +32,14 @@ export const frontMatterSchema = z
       ctx.addIssue({ code: 'custom', message: 'le champ « titre » est obligatoire' });
       return z.NEVER;
     }
+    if (v.matiere !== undefined || v.fascicule !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'les champs « matiere » et « fascicule » appartiennent à l\'ancien format ; utilisez « chemin »',
+      });
+      return z.NEVER;
+    }
     let chemin = v.chemin === undefined ? [] : Array.isArray(v.chemin) ? v.chemin : v.chemin.split('/');
-    if (!chemin.length && v.matiere) chemin = [v.matiere, v.fascicule].filter(Boolean);
     chemin = chemin.map((c) => c.trim()).filter(Boolean);
     if (!chemin.length) {
       ctx.addIssue({
@@ -40,7 +48,7 @@ export const frontMatterSchema = z
       });
       return z.NEVER;
     }
-    return { titre: v.titre, chemin, ordre: v.ordre, tags: v.tags };
+    return { titre: v.titre, chemin, contexte: v.contexte || undefined, ordre: v.ordre, tags: v.tags };
   });
 
 /** Une catégorie de content/categories.yml, et ses sous-catégories. */

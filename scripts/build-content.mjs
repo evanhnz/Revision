@@ -16,7 +16,8 @@ import { glossaireSchema, categoriesSchema } from './lib/schema.mjs';
 import { analyserFiche } from './lib/fiche.mjs';
 import { lireMotDePasseEventuel, AIDE_MOT_DE_PASSE } from './lib/motdepasse.mjs';
 import { construireIndexGlossaire, idTerme } from './lib/glossaire.mjs';
-import { rendreHtml, texteBrut, extraireSommaire } from './lib/markdown.mjs';
+import { rendreHtml, rendreHtmlEnLigne, texteBrut, extraireSommaire } from './lib/markdown.mjs';
+import { cleNom } from './lib/blocs.mjs';
 import { sha256Hex, deriverCle, selAleatoire, chiffrerJson, chiffrerBinaire, idStable, b64 } from './lib/crypto.mjs';
 import { audioDisponible, SUFFIXE_SCRIPT } from './podcasts.mjs';
 
@@ -216,24 +217,52 @@ async function main() {
       for (const e of analyse.erreurs) erreurs.push(`${relatif} : ${e}`);
       continue;
     }
-    const { meta, brut: sections } = analyse;
+    const { meta } = analyse;
 
     // Identifiant opaque et stable : dérivé du chemin du fichier, il ne révèle
     // rien et survit aux rebuilds comme aux déplacements dans l'arborescence
     // (seul le front-matter porte la catégorie).
     const ficheId = await idStable(relatif);
 
-    const coursHtml = rendreHtml(sections.cours, indexGlossaire, {
+    // Le cours : segments de Markdown libre et blocs. Les champs des blocs sont
+    // rendus en HTML ici, comme le reste : le navigateur ne reçoit que du HTML
+    // produit par ce pipeline.
+    const optionsGlossaire = {
       premiereOccurrenceSeulement: config.glossaire.premiereOccurrenceSeulement,
       dejaVus: new Set(),
-    });
-    const ficheHtml = rendreHtml(sections.fiche, indexGlossaire, {
-      premiereOccurrenceSeulement: config.glossaire.premiereOccurrenceSeulement,
-      dejaVus: new Set(),
-    });
+    };
+    const enLigne = (texte) => rendreHtmlEnLigne(texte, indexGlossaire, optionsGlossaire);
+    const idsBlocs = new Map();
+    const segments = [];
+    let rangLibre = 0;
+    for (const segment of analyse.cours.segments) {
+      if (segment.type === 'md') {
+        segments.push({ type: 'md', html: rendreHtml(segment.md, indexGlossaire, optionsGlossaire) });
+        continue;
+      }
+      const b = segment.bloc;
+      const id = b.nom
+        ? `${ficheId}.b${await idStable(`${ficheId}|${b.type}|${cleNom(b.nom)}`, 10)}`
+        : `${ficheId}.l${rangLibre++}`;
+      if (b.nom) idsBlocs.set(cleNom(b.nom), id);
+      const champs = {};
+      for (const [cle, valeur] of Object.entries(b.champs)) {
+        champs[cle] = Array.isArray(valeur)
+          ? valeur.map(enLigne)
+          : cle === 'texte' && b.type === 'fiabilite'
+            ? rendreHtml(valeur, indexGlossaire, optionsGlossaire)
+            : enLigne(valeur);
+      }
+      const liste = b.liste.map((el) =>
+        typeof el === 'string' ? enLigne(el) : { critere: enLigne(el.critere), valeurs: el.valeurs.map(enLigne) },
+      );
+      segments.push({ type: 'bloc', bloc: { id, type: b.type, nom: b.nom, essentiel: b.essentiel, champs, liste } });
+    }
+    const coursHtml = segments
+      .filter((x) => x.type === 'md')
+      .map((x) => x.html)
+      .join('\n');
 
-    // L'identifiant d'une carte dépend de sa question : réordonner les cartes
-    // ne perd donc pas l'historique de répétition espacée.
     const identifier = async (liste, prefixe) => {
       const sortie = [];
       for (const item of liste) {
@@ -241,16 +270,44 @@ async function main() {
       }
       return sortie;
     };
-    const flashcards = await identifier(analyse.flashcards, 'c');
-    const quiz = await identifier(analyse.quiz, 'q');
+    // Flashcards et quiz dérivés du vivier, chacun rattaché à ses blocs.
+    const rattacher = (q) => q.sur.map((n) => idsBlocs.get(cleNom(n))).filter(Boolean);
+    const flashcards = await identifier(
+      analyse.questions.filter((q) => !q.options).map((q) => ({ question: q.q, reponse: q.r, blocs: rattacher(q) })),
+      'c',
+    );
+    const quiz = await identifier(
+      analyse.questions
+        .filter((q) => q.options)
+        .map((q) => ({
+          question: q.q,
+          options: q.options,
+          bonnes: q.bonnes,
+          ...(q.explication ? { explication: q.explication } : {}),
+          blocs: rattacher(q),
+        })),
+      'q',
+    );
     const pretest = await identifier(analyse.pretest, 'p');
+
+    const texteBlocs = analyse.cours.blocs
+      .map((b) =>
+        [
+          ...Object.values(b.champs).flat(),
+          ...b.liste.map((el) => (typeof el === 'string' ? el : `${el.critere} ${el.valeurs.join(' ')}`)),
+        ].join(' '),
+      )
+      .join(' ');
+    const texteCours = [
+      ...analyse.cours.segments.filter((x) => x.type === 'md').map((x) => texteBrut(x.md)),
+      texteBrut(texteBlocs),
+    ].join(' ');
 
     const texteRecherche = [
       meta.titre,
       meta.chemin.join(' '),
       meta.tags.join(' '),
-      texteBrut(sections.cours),
-      texteBrut(sections.fiche),
+      texteCours,
       flashcards.map((c) => `${c.question} ${c.reponse}`).join(' '),
     ]
       .join(' ')
@@ -264,14 +321,16 @@ async function main() {
       chemin: meta.chemin,
       ordre: meta.ordre,
       tags: meta.tags,
+      contexte: meta.contexte ?? null,
+      cours: segments,
       coursHtml,
-      ficheHtml,
-      sommaire: extraireSommaire(coursHtml || ficheHtml),
+      nbBlocs: segments.filter((x) => x.type === 'bloc' && x.bloc.essentiel).length,
+      sommaire: extraireSommaire(coursHtml),
       flashcards,
       quiz,
       pretest,
       texteRecherche,
-      motsCours: texteBrut(sections.cours).split(/\s+/).filter(Boolean).length,
+      motsCours: texteCours.split(/\s+/).filter(Boolean).length,
       podcast: await audioDisponible(ficheId),
     });
   }
@@ -303,8 +362,9 @@ async function main() {
     nbFlashcards: f.flashcards.length,
     nbQuiz: f.quiz.length,
     nbMots: f.motsCours,
-    aCours: Boolean(f.coursHtml),
-    aFiche: Boolean(f.ficheHtml),
+    aCours: f.cours.length > 0,
+    aFiche: false,
+    nbBlocs: f.nbBlocs,
     aPodcast: Boolean(f.podcast),
     aPretest: f.pretest.length > 0,
   });
@@ -431,8 +491,8 @@ async function main() {
       fascicule: f.fascicule,
       chemin: f.chemin,
       tags: f.tags,
-      coursHtml: f.coursHtml,
-      ficheHtml: f.ficheHtml,
+      contexte: f.contexte,
+      cours: f.cours,
       sommaire: f.sommaire,
       flashcards: f.flashcards,
       quiz: f.quiz,
@@ -453,6 +513,8 @@ async function main() {
       'ordre', // porté par le manifeste
       'texteRecherche', // porté par l'index de recherche
       'motsCours', // porté par le manifeste
+      'nbBlocs', // porté par le manifeste
+      'coursHtml', // reconstitué côté navigateur à partir de « cours »
     ]);
     const oublies = Object.keys(f).filter((c) => !(c in charge) && !ECARTES_DU_CLIENT.has(c));
     if (oublies.length) {

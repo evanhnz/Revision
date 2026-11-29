@@ -15,28 +15,39 @@ import { remarkGlossaire, normaliser } from './glossaire.mjs';
 const SECTIONS = new Map([
   ['cours complet', 'cours'],
   ['cours', 'cours'],
-  ['fiche simplifiee', 'fiche'],
-  ['fiche de synthese', 'fiche'],
-  ['fiche simplifie', 'fiche'],
-  ['flashcards', 'flashcards'],
-  ['flashcard', 'flashcards'],
-  ['quiz', 'quiz'],
-  ['qcm', 'quiz'],
+  ['questions', 'questions'],
+  ['vivier', 'questions'],
   ['pretest', 'pretest'],
   ['pre-test', 'pretest'],
   ['pre test', 'pretest'],
-  ['auto-questionnement', 'pretest'],
+]);
+
+/**
+ * Sections de l'ancien format (avant la version 2) : elles ne sont plus lues,
+ * et leur présence est signalée comme une erreur plutôt qu'ignorée — une fiche
+ * à l'ancien format importée par mégarde perdrait sinon son contenu en silence.
+ */
+export const SECTIONS_ANCIENNES = new Set([
+  'fiche simplifiee',
+  'fiche de synthese',
+  'fiche simplifie',
+  'fiche de revision',
+  'flashcards',
+  'flashcard',
+  'quiz',
+  'qcm',
 ]);
 
 /**
  * Découpe le corps Markdown en sections de niveau « ## ».
- * Un « ## » non reconnu est rattaché à la section en cours (il s'agit alors
- * d'un sous-titre du cours), et signalé à l'appelant.
+ * Un « ## » non reconnu est rattaché à la section en cours et signalé à
+ * l'appelant ; un titre de l'ancien format est signalé à part.
  */
 export function decouperSections(corps) {
   const lignes = corps.split(/\r?\n/);
-  const sections = { cours: [], fiche: [], flashcards: [], quiz: [], pretest: [] };
+  const sections = { cours: [], questions: [], pretest: [] };
   const inconnues = [];
+  const anciennes = [];
   let courante = null;
   let dansBlocCode = false;
 
@@ -45,9 +56,15 @@ export function decouperSections(corps) {
 
     const titre = !dansBlocCode && /^##\s+(.+?)\s*$/.exec(ligne);
     if (titre) {
-      const cle = SECTIONS.get(normaliser(titre[1]));
+      const norme = normaliser(titre[1]);
+      const cle = SECTIONS.get(norme);
       if (cle) {
         courante = cle;
+        continue;
+      }
+      if (SECTIONS_ANCIENNES.has(norme)) {
+        anciennes.push(titre[1]);
+        courante = null;
         continue;
       }
       if (courante) inconnues.push(titre[1]);
@@ -58,6 +75,43 @@ export function decouperSections(corps) {
   return {
     sections: Object.fromEntries(Object.entries(sections).map(([k, v]) => [k, v.join('\n').trim()])),
     inconnues,
+    anciennes,
+  };
+}
+
+/**
+ * Références entre doubles crochets : « [[art. 1137 C. civ.]] » (vérifiée) et
+ * « [[?Crim. 23 avr. 1981]] » (à vérifier). Elles deviennent des pastilles
+ * <span class="ref">, et l'incertitude est dite en toutes lettres, jamais par
+ * la seule couleur (référentiel UX, T08-10).
+ */
+const MOTIF_REFERENCE = /\[\[(\??)([^\[\]\n]+?)\]\]/g;
+
+function remarkReferences() {
+  return (arbre) => {
+    visit(arbre, 'text', (noeud, index, parent) => {
+      if (!parent || index === undefined || !noeud.value.includes('[[')) return;
+      const morceaux = [];
+      let dernier = 0;
+      for (const m of noeud.value.matchAll(MOTIF_REFERENCE)) {
+        if (m.index > dernier) morceaux.push({ type: 'text', value: noeud.value.slice(dernier, m.index) });
+        const aVerifier = m[1] === '?';
+        const texte = m[2].trim();
+        morceaux.push({
+          type: 'emphasis',
+          data: {
+            hName: 'span',
+            hProperties: { className: aVerifier ? ['ref', 'ref-verifier'] : ['ref'] },
+          },
+          children: [{ type: 'text', value: aVerifier ? `${texte} · à vérifier` : texte }],
+        });
+        dernier = m.index + m[0].length;
+      }
+      if (!morceaux.length) return;
+      if (dernier < noeud.value.length) morceaux.push({ type: 'text', value: noeud.value.slice(dernier) });
+      parent.children.splice(index, 1, ...morceaux);
+      return index + morceaux.length;
+    });
   };
 }
 
@@ -67,6 +121,7 @@ export function rendreHtml(markdown, indexGlossaire, options = {}) {
   const processeur = unified()
     .use(remarkParse)
     .use(remarkGfm)
+    .use(remarkReferences)
     .use(remarkGlossaire, {
       index: indexGlossaire,
       premiereOccurrenceSeulement: options.premiereOccurrenceSeulement ?? false,
@@ -78,10 +133,23 @@ export function rendreHtml(markdown, indexGlossaire, options = {}) {
   return String(processeur.processSync(markdown));
 }
 
+/**
+ * Rendu d'un champ de bloc (une phrase, une citation) : même traitement, sans
+ * le paragraphe englobant, pour pouvoir l'insérer dans une ligne.
+ */
+export function rendreHtmlEnLigne(markdown, indexGlossaire, options = {}) {
+  const html = rendreHtml(markdown, indexGlossaire, options).trim();
+  const m = /^<p>([\s\S]*)<\/p>$/.exec(html);
+  return m && !m[1].includes('<p>') ? m[1] : html;
+}
+
 /** Texte brut d'un Markdown : sert à l'index de recherche. */
 export function texteBrut(markdown) {
   if (!markdown?.trim()) return '';
-  const arbre = unified().use(remarkParse).use(remarkGfm).parse(markdown);
+  const arbre = unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .parse(markdown.replace(MOTIF_REFERENCE, (_, _v, texte) => texte));
   const morceaux = [];
   visit(arbre, (noeud) => {
     if (noeud.type === 'text' || noeud.type === 'inlineCode') morceaux.push(noeud.value);
@@ -89,10 +157,10 @@ export function texteBrut(markdown) {
   return morceaux.join(' ').replace(/\s+/g, ' ').trim();
 }
 
-/** Extrait la table des matières (titres ### et ####) pour la navigation interne. */
+/** Extrait la table des matières (titres ### et ####, soit h3 et h4) pour la navigation interne. */
 export function extraireSommaire(html) {
   const sommaire = [];
-  const regex = /<h([23])\s+id="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g;
+  const regex = /<h([34])\s+id="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g;
   let m;
   while ((m = regex.exec(html)) !== null) {
     sommaire.push({
