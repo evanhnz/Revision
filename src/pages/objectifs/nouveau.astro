@@ -199,10 +199,10 @@ import Base from '../../layouts/Base.astro';
       : 'bg-amber-50 text-amber-950 dark:bg-amber-950 dark:text-amber-200';
     zone.innerHTML = `
       <div class="rounded-lg p-3 ${classes}">
-        <p class="font-semibold">${f.tient ? 'Tient' : 'Ne tient pas'} : ${echapper(f.phrase)}</p>
+        <p class="font-semibold">${f.tient ? '' : 'Ne tient pas : '}${echapper(f.phrase)}</p>
         <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm">
           <dt>Charge estimée</dt><dd class="tabular-nums">${selection.size} × ${nombre(f.chargeTotale / selection.size)} = ${nombre(f.chargeTotale)} fiches</dd>
-          <dt>Jours nécessaires</dt><dd class="tabular-nums">${nombre(f.chargeTotale)} ÷ ${nombre(rythme)} = ${pluriel(f.joursNecessaires, 'jour')}</dd>
+          <dt>Jours nécessaires</dt><dd class="tabular-nums">${pluriel(f.joursNecessaires, 'jour')} pour tout découvrir, rappels compris</dd>
           <dt>Jours disponibles</dt><dd class="tabular-nums">${pluriel(f.joursDisponibles, 'jour')}</dd>
           <dt>Tout découvert le</dt><dd>${echapper(dateLongue(f.finDecouverte))}</dd>
         </dl>

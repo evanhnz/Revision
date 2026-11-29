@@ -598,25 +598,30 @@ import Base from '../layouts/Base.astro';
     // le temps des questions — le laisser visible derrière viderait l'exercice
     // de son sens, puisqu'il suffirait de lire la réponse.
     // Pas de prétest pour un test ou un rappel : on ne teste qu'une fiche déjà vue.
-    if (!tester && (await aProposer(fiche))) {
-      const zoneContenu = document.getElementById('contenu')!;
-      const zoneSommaire = document.getElementById('sommaire')!.parentElement!;
-      zoneContenu.classList.add('hidden');
-      zoneSommaire.classList.add('invisible');
-      pretestOuvert = true;
-      majActivite();
-      await montrerPretest(fiche, document.getElementById('pretest')!);
-      pretestOuvert = false;
-      majActivite();
-      zoneContenu.classList.remove('hidden');
-      zoneSommaire.classList.remove('invisible');
-    }
+    // Le prétest attend la personne : il ne doit pas retenir la fin du
+    // chargement, sans quoi le garde-fou de 5 secondes le prendrait pour un
+    // déchiffrement bloqué et afficherait « Chargement interrompu ».
+    void (async () => {
+      if (!tester && (await aProposer(fiche))) {
+        const zoneContenu = document.getElementById('contenu')!;
+        const zoneSommaire = document.getElementById('sommaire')!.parentElement!;
+        zoneContenu.classList.add('hidden');
+        zoneSommaire.classList.add('invisible');
+        pretestOuvert = true;
+        majActivite();
+        await montrerPretest(fiche, document.getElementById('pretest')!);
+        pretestOuvert = false;
+        majActivite();
+        zoneContenu.classList.remove('hidden');
+        zoneSommaire.classList.remove('invisible');
+      }
 
-    // Découverte : prétest (ci-dessus), cours complet, puis la restitution,
-    // proposée au bas du cours.
-    if (decouverte && fiche.cours?.length) {
-      document.getElementById('decouverte-suite')!.classList.remove('hidden');
-    }
+      // Découverte : prétest (ci-dessus), cours complet, puis la restitution,
+      // proposée au bas du cours.
+      if (decouverte && fiche.cours?.length) {
+        document.getElementById('decouverte-suite')!.classList.remove('hidden');
+      }
+    })();
   }
 
   // « auDeverrouillage » : barre de progression, garde-fou de 5 secondes et
