@@ -1,0 +1,748 @@
+---
+/**
+ * Entraînement : exercices variés sur les blocs essentiels d'une ou plusieurs
+ * fiches. Un exercice à la fois, fin de séance visible (« 3 / 12 »), bilan
+ * versé au planificateur.
+ *
+ * Paramètres d'URL :
+ *  - fiches=a,b      fiches à travailler (sinon, formulaire de choix) ;
+ *  - blocs=x,y       restreindre aux blocs donnés (rappels du jour) ;
+ *  - mode=hasard|tout-hasard|tout-ordre, n=nombre : lance directement.
+ */
+import Base from '../layouts/Base.astro';
+---
+
+<Base titre="Entraînement">
+  <div id="chargement" class="py-20 text-center text-slate-400">Préparation de l'entraînement…</div>
+
+  <!-- 1. Choix des fiches, quand l'URL n'en donne pas. -->
+  <section id="vue-fiches" class="hidden max-w-2xl">
+    <h1 class="mb-1 text-2xl font-bold text-slate-900 dark:text-white">Entraînement</h1>
+    <p class="mb-5 text-sm text-slate-600 dark:text-slate-400">
+      Des exercices variés sur les blocs à savoir par cœur : portées, définitions, textes, étapes,
+      comparaisons. Choisis les fiches à travailler.
+    </p>
+    <form id="form-fiches" class="space-y-4">
+      <div>
+        <label for="choix-matiere" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Matière</label>
+        <select
+          id="choix-matiere"
+          class="min-h-11 w-full max-w-sm rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+        ></select>
+      </div>
+      <fieldset>
+        <legend class="mb-2 text-sm font-medium text-slate-700 dark:text-slate-300">Fiches</legend>
+        <div class="mb-2 flex flex-wrap gap-2">
+          <button type="button" id="tout-cocher" class="min-h-10 rounded-lg border border-slate-300 px-3 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
+            Tout cocher
+          </button>
+          <button type="button" id="tout-decocher" class="min-h-10 rounded-lg border border-slate-300 px-3 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
+            Tout décocher
+          </button>
+        </div>
+        <div id="liste-fiches" class="space-y-1"></div>
+        <p id="aucune-fiche" class="hidden rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+          Aucune fiche de cette matière n'a de bloc essentiel.
+        </p>
+      </fieldset>
+      <p id="erreur-fiches" class="hidden text-sm text-amber-800 dark:text-amber-300" role="alert">Coche au moins une fiche.</p>
+      <button type="submit" class="min-h-11 rounded-lg bg-indigo-600 px-5 font-medium text-white transition hover:bg-indigo-700">
+        Continuer
+      </button>
+    </form>
+  </section>
+
+  <!-- 2. Choix du mode. -->
+  <section id="vue-mode" class="hidden max-w-2xl">
+    <p class="etiquette text-indigo-700 dark:text-indigo-400">Entraînement</p>
+    <h1 id="titre-mode" class="mt-1 mb-1 text-2xl font-bold text-slate-900 dark:text-white"></h1>
+    <p id="resume-mode" class="mb-4 text-sm text-slate-600 dark:text-slate-400"></p>
+    <div
+      id="bandeau-restriction"
+      class="mb-5 hidden rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-slate-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-slate-200"
+    ></div>
+    <form id="form-mode" class="space-y-3">
+      <fieldset class="space-y-2">
+        <legend class="mb-2 text-sm font-medium text-slate-700 dark:text-slate-300">Comment veux-tu t'entraîner ?</legend>
+        <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 has-[:checked]:border-indigo-500 dark:border-slate-800 dark:bg-slate-900 dark:has-[:checked]:border-indigo-400">
+          <label class="flex min-h-11 cursor-pointer items-start gap-3">
+            <input type="radio" name="mode" value="hasard" class="mt-1" checked />
+            <span class="block font-medium text-slate-900 dark:text-white">Quelques blocs au hasard</span>
+          </label>
+          <div class="mt-1 flex items-center gap-2 pl-7 text-sm text-slate-600 dark:text-slate-400">
+            <label for="nombre">Nombre d'exercices</label>
+            <input
+              id="nombre"
+              type="number"
+              min="1"
+              value="10"
+              inputmode="numeric"
+              class="min-h-10 w-20 rounded-lg border border-slate-300 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+            />
+          </div>
+        </div>
+        <label class="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 has-[:checked]:border-indigo-500 dark:border-slate-800 dark:bg-slate-900 dark:has-[:checked]:border-indigo-400">
+          <input type="radio" name="mode" value="tout-hasard" class="mt-1" />
+          <span>
+            <span class="block font-medium text-slate-900 dark:text-white">Tous les blocs, mélangés</span>
+            <span class="block text-sm text-slate-600 dark:text-slate-400">Un exercice par bloc, dans un ordre aléatoire.</span>
+          </span>
+        </label>
+        <label class="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 has-[:checked]:border-indigo-500 dark:border-slate-800 dark:bg-slate-900 dark:has-[:checked]:border-indigo-400">
+          <input type="radio" name="mode" value="tout-ordre" class="mt-1" />
+          <span>
+            <span class="block font-medium text-slate-900 dark:text-white">Tous les blocs, dans l'ordre du cours</span>
+            <span class="block text-sm text-slate-600 dark:text-slate-400">Pour reprendre une fiche du début à la fin.</span>
+          </span>
+        </label>
+      </fieldset>
+      <div class="flex flex-wrap gap-3 pt-2">
+        <button type="submit" class="min-h-11 rounded-lg bg-indigo-600 px-5 font-medium text-white transition hover:bg-indigo-700">
+          Commencer
+        </button>
+        <button type="button" id="changer-fiches" class="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
+          Changer de fiches
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 3. Un exercice à la fois. -->
+  <section id="vue-seance" class="hidden">
+    <div class="mx-auto max-w-2xl">
+      <div class="mb-4 flex items-center gap-3">
+        <button id="arreter" type="button" class="min-h-10 rounded-lg px-2 text-sm text-slate-600 hover:underline dark:text-slate-400">
+          Arrêter là
+        </button>
+        <div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800" aria-hidden="true">
+          <div id="jauge" class="h-full rounded-full bg-indigo-500 transition-[width] duration-200" style="width:0%"></div>
+        </div>
+        <span id="compteur" class="text-sm font-medium text-slate-600 tabular-nums dark:text-slate-400"></span>
+      </div>
+
+      <article class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900" aria-labelledby="enonce">
+        <p id="meta-exercice" class="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400"></p>
+        <div id="enonce" class="contenu exo-enonce" tabindex="-1"></div>
+        <div id="interaction" class="mt-5"></div>
+        <div id="correction" class="mt-5 hidden" tabindex="-1"></div>
+        <div id="actions" class="mt-5 flex flex-wrap gap-3"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 4. Bilan. -->
+  <section id="vue-bilan" class="hidden">
+    <div class="mx-auto max-w-2xl">
+      <p class="etiquette text-indigo-700 dark:text-indigo-400">Fin de la séance</p>
+      <h1 id="bilan-titre" class="mt-1 text-2xl font-bold text-slate-900 dark:text-white" tabindex="-1"></h1>
+      <p id="bilan-detail" class="mt-1 text-sm text-slate-600 dark:text-slate-400"></p>
+      <div id="bilan-fiches" class="mt-6 space-y-3"></div>
+      <div id="bilan-revoir" class="mt-6"></div>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <button id="nouvelle-seance" type="button" class="min-h-11 rounded-lg bg-indigo-600 px-5 font-medium text-white transition hover:bg-indigo-700">
+          Nouvelle séance
+        </button>
+        <a id="retour-cours" href="#" class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-5 font-medium transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
+          Retour au cours
+        </a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style is:global>
+  /* Un trou se voit sans couleur : un trait et un libellé pour les lecteurs d'écran. */
+  .exo-trou {
+    display: inline-block;
+    min-width: 4.5em;
+    border-bottom: 2px solid currentColor;
+    line-height: 1.1;
+    color: transparent;
+    user-select: none;
+  }
+  .exo-trou .sr-only {
+    color: initial;
+  }
+  .exo-enonce > :first-child {
+    margin-top: 0;
+  }
+  .exo-enonce > :last-child {
+    margin-bottom: 0;
+  }
+  .exo-reponse mark {
+    background: rgb(253 230 138 / 0.7);
+    color: inherit;
+    padding: 0 0.15em;
+    border-radius: 0.2em;
+    font-weight: 600;
+  }
+  [data-theme='sombre'] .exo-reponse mark {
+    background: rgb(146 64 14 / 0.6);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .exo-apparition {
+      animation: exo-apparition 0.18s ease-out;
+    }
+  }
+  @keyframes exo-apparition {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+</style>
+
+<script>
+  import { auDeverrouillage } from '../lib/chargement';
+  import { aplatirFiches, chargerFiche, chargerManifeste, type Fiche, type FicheAplatie } from '../lib/contenu';
+  import { ajouterMesure } from '../lib/db';
+  import {
+    blocsEssentiels,
+    composerSession,
+    corriger,
+    exercicePourBloc,
+    LIBELLES_FORMES,
+    texteBrut,
+    type Exercice,
+    type FormeExercice,
+    type ModeSession,
+  } from '../lib/exercices';
+  import { enregistrerTestFiche } from '../lib/planificateur';
+  import { lien, notifier, parametreUrl, pluriel } from '../lib/ui';
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const VUES = ['vue-fiches', 'vue-mode', 'vue-seance', 'vue-bilan'] as const;
+  /** Au-delà, un exercice resté ouvert compte pour ce plafond : on ne mesure pas une pause. */
+  const PLAFOND_SECONDES_EXERCICE = 300;
+  /** Dernière forme posée pour chaque bloc, pour varier d'une séance à l'autre (confort local). */
+  const CLE_FORMES = 'revinsp.exercices.formes';
+
+  let toutes: FicheAplatie[] = [];
+  let fiches: Fiche[] = [];
+  let restriction: string[] | null = null;
+  let session: Exercice[] = [];
+  let position = 0;
+  const resultats: { exercice: Exercice; su: boolean }[] = [];
+  const secondesParFiche = new Map<string, number>();
+  let debutExercice = 0;
+
+  function montrer(vue: (typeof VUES)[number]) {
+    for (const v of VUES) $(v).classList.toggle('hidden', v !== vue);
+    $('chargement').classList.add('hidden');
+    window.scrollTo({ top: 0 });
+  }
+
+  const el = <K extends keyof HTMLElementTagNameMap>(balise: K, classe = '', texte?: string) => {
+    const e = document.createElement(balise);
+    if (classe) e.className = classe;
+    if (texte !== undefined) e.textContent = texte;
+    return e;
+  };
+
+  const BOUTON_PRINCIPAL = 'min-h-11 rounded-lg bg-indigo-600 px-5 font-medium text-white transition hover:bg-indigo-700';
+  const BOUTON_SECONDAIRE =
+    'min-h-11 rounded-lg border border-slate-300 px-4 font-medium transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800';
+
+  function bouton(texte: string, classe: string, action: () => void) {
+    const b = el('button', classe, texte);
+    b.type = 'button';
+    b.addEventListener('click', action);
+    return b;
+  }
+
+  function lireFormes(): Record<string, FormeExercice> {
+    try {
+      return JSON.parse(localStorage.getItem(CLE_FORMES) ?? '{}');
+    } catch {
+      return {};
+    }
+  }
+  function memoriserFormes() {
+    try {
+      const formes = lireFormes();
+      for (const { exercice } of resultats) for (const id of exercice.blocIds) formes[id] = exercice.forme;
+      localStorage.setItem(CLE_FORMES, JSON.stringify(formes));
+    } catch {
+      /* navigation privée : la variété d'une séance à l'autre est simplement perdue */
+    }
+  }
+
+  /* ── 1. Choix des fiches ──────────────────────────────────────────────── */
+
+  function preparerChoixFiches() {
+    const avecBlocs = toutes.filter((f) => (f.blocs?.length ?? f.nbBlocs ?? 0) > 0);
+    const menu = $('choix-matiere') as HTMLSelectElement;
+    const matieres = [...new Set(avecBlocs.map((f) => f.matiere))];
+    menu.replaceChildren(...matieres.map((m) => Object.assign(el('option', '', m), { value: m })));
+    const peindre = () => {
+      const liste = $('liste-fiches');
+      liste.replaceChildren();
+      const ici = avecBlocs.filter((f) => f.matiere === menu.value);
+      for (const f of ici) {
+        const label = el(
+          'label',
+          'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800',
+        );
+        const case_ = Object.assign(el('input'), { type: 'checkbox', name: 'fiche', value: f.id });
+        const nb = f.blocs?.length ?? f.nbBlocs ?? 0;
+        const texte = el('span', 'flex-1 texte-secable', f.titre);
+        const compte = el('span', 'text-xs text-slate-600 tabular-nums dark:text-slate-400', pluriel(nb, 'bloc'));
+        label.append(case_, texte, compte);
+        liste.appendChild(label);
+      }
+      $('aucune-fiche').classList.toggle('hidden', ici.length > 0);
+    };
+    menu.addEventListener('change', peindre);
+    peindre();
+    const cocher = (v: boolean) =>
+      $('liste-fiches').querySelectorAll<HTMLInputElement>('input[name="fiche"]').forEach((c) => (c.checked = v));
+    $('tout-cocher').addEventListener('click', () => cocher(true));
+    $('tout-decocher').addEventListener('click', () => cocher(false));
+    $('form-fiches').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const ids = [...$('liste-fiches').querySelectorAll<HTMLInputElement>('input[name="fiche"]:checked')].map((c) => c.value);
+      $('erreur-fiches').classList.toggle('hidden', ids.length > 0);
+      if (!ids.length) return;
+      const url = new URL(location.href);
+      url.searchParams.set('fiches', ids.join(','));
+      history.replaceState(null, '', url);
+      void chargerFiches(ids).then(() => preparerMode());
+    });
+  }
+
+  async function chargerFiches(ids: string[]) {
+    $('chargement').classList.remove('hidden');
+    const connues = new Set(toutes.map((f) => f.id));
+    const charges = await Promise.allSettled(ids.filter((id) => connues.has(id)).map((id) => chargerFiche(id)));
+    fiches = charges.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+    if (charges.some((r) => r.status === 'rejected')) notifier("Une fiche n'a pas pu être ouverte : elle est laissée de côté.");
+  }
+
+  /* ── 2. Choix du mode ─────────────────────────────────────────────────── */
+
+  function blocsCibles() {
+    const blocs = fiches.flatMap((f) => blocsEssentiels(f));
+    return restriction ? blocs.filter((b) => restriction!.includes(b.id)) : blocs;
+  }
+
+  function preparerMode() {
+    $('retour-cours').setAttribute('href', `${lien('/fiche/')}?id=${encodeURIComponent(fiches[0]?.id ?? '')}`);
+    const cibles = blocsCibles();
+    $('titre-mode').textContent = fiches.length === 1 ? fiches[0].titre : pluriel(fiches.length, 'fiche');
+    $('resume-mode').textContent =
+      `${pluriel(cibles.length, 'bloc essentiel', 'blocs essentiels')} à travailler` +
+      (fiches.length > 1 ? ` : ${fiches.map((f) => f.titre).join(' · ')}` : '.');
+    const bandeau = $('bandeau-restriction');
+    bandeau.classList.toggle('hidden', !restriction);
+    if (restriction) {
+      bandeau.textContent = cibles.length
+        ? `Rappels du jour : seuls les ${pluriel(cibles.length, 'bloc dû', 'blocs dus')} aujourd'hui sont interrogés.`
+        : "Les blocs demandés n'existent plus dans ces fiches (renommés ou retirés) : tous les blocs sont proposés.";
+      if (!cibles.length) restriction = null;
+    }
+    const total = blocsCibles().length;
+    const nombre = $('nombre') as HTMLInputElement;
+    nombre.max = String(total);
+    nombre.value = String(Math.min(Number(parametreUrl('n')) || 10, total));
+    montrer('vue-mode');
+    ($('form-mode').querySelector('button[type="submit"]') as HTMLButtonElement).disabled = !total;
+    if (!total) $('resume-mode').textContent = 'Ces fiches ne contiennent aucun bloc essentiel à interroger.';
+  }
+
+  function lireMode(): ModeSession {
+    const choisi = ($('form-mode').querySelector('input[name="mode"]:checked') as HTMLInputElement).value;
+    if (choisi === 'tout-hasard' || choisi === 'tout-ordre') return { type: choisi };
+    return { type: 'hasard', nombre: Math.max(1, Number(($('nombre') as HTMLInputElement).value) || 10) };
+  }
+
+  /* ── 3. Séance ────────────────────────────────────────────────────────── */
+
+  function demarrer(mode: ModeSession) {
+    session = composerSession(fiches, mode, restriction ?? undefined);
+    // Variété d'une séance à l'autre : un exercice qui reprend la forme posée
+    // la dernière fois sur ce bloc est refait en l'évitant.
+    const precedentes = lireFormes();
+    const voisins = fiches.flatMap((f) => blocsEssentiels(f));
+    session = session.map((exo) => {
+      const avant = precedentes[exo.blocIds[0]];
+      if (!avant || avant !== exo.forme) return exo;
+      const fiche = fiches.find((f) => f.id === exo.ficheId)!;
+      const bloc = voisins.find((b) => b.id === exo.blocIds[0])!;
+      return exercicePourBloc(bloc, fiche, voisins, avant);
+    });
+    position = 0;
+    resultats.length = 0;
+    secondesParFiche.clear();
+    if (!session.length) return;
+    montrer('vue-seance');
+    afficherExercice();
+  }
+
+  function titreFiche(id: string) {
+    return fiches.find((f) => f.id === id)?.titre ?? '';
+  }
+
+  function afficherExercice() {
+    const exo = session[position];
+    $('compteur').textContent = `${position + 1} / ${session.length}`;
+    $('jauge').style.width = `${(position / session.length) * 100}%`;
+    const meta = $('meta-exercice');
+    meta.replaceChildren(
+      el('span', 'bloc-etiquette', LIBELLES_FORMES[exo.forme]),
+      ...(fiches.length > 1 ? [el('span', '', titreFiche(exo.ficheId))] : []),
+    );
+    $('enonce').innerHTML = exo.enonceHtml;
+    $('interaction').replaceChildren();
+    $('correction').replaceChildren();
+    $('correction').classList.add('hidden');
+    $('actions').replaceChildren();
+    debutExercice = Date.now();
+
+    if (exo.autoCorrige && exo.forme === 'chronologie') interactionOrdre(exo);
+    else if (exo.autoCorrige && exo.forme === 'association') interactionAssociation(exo);
+    else if (exo.autoCorrige && exo.choix?.length) interactionChoix(exo);
+    else interactionAutoEvaluation(exo);
+    ($('enonce') as HTMLElement).focus({ preventScroll: true });
+  }
+
+  function compterTemps(exo: Exercice) {
+    const secondes = Math.min((Date.now() - debutExercice) / 1000, PLAFOND_SECONDES_EXERCICE);
+    secondesParFiche.set(exo.ficheId, (secondesParFiche.get(exo.ficheId) ?? 0) + secondes);
+  }
+
+  /** Affiche la correction, puis le bouton pour passer à la suite. */
+  function corrigerEtSuivre(exo: Exercice, su: boolean, verdict: string | null) {
+    compterTemps(exo);
+    resultats.push({ exercice: exo, su });
+    const zone = $('correction');
+    zone.replaceChildren();
+    if (verdict) {
+      zone.appendChild(
+        el(
+          'p',
+          su
+            ? 'mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200'
+            : 'mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950 dark:bg-amber-950/50 dark:text-amber-100',
+          verdict,
+        ),
+      );
+    }
+    const reponse = el('div', 'contenu exo-reponse rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-700');
+    reponse.innerHTML = exo.reponseHtml;
+    zone.appendChild(el('p', 'mb-2 text-xs font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-400', 'Réponse'));
+    zone.appendChild(reponse);
+    zone.classList.remove('hidden');
+    zone.classList.add('exo-apparition');
+    const derniere = position + 1 >= session.length;
+    const suite = bouton(derniere ? 'Voir le bilan' : 'Continuer', BOUTON_PRINCIPAL, () => {
+      position += 1;
+      if (position >= session.length) void terminer();
+      else afficherExercice();
+    });
+    $('actions').replaceChildren(suite);
+    suite.focus({ preventScroll: true });
+    zone.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Rappel, trous, vivier ouvert : la réponse d'abord masquée, puis « Su » / « Pas su ». */
+  function interactionAutoEvaluation(exo: Exercice) {
+    $('interaction').appendChild(
+      el('p', 'text-sm text-slate-600 dark:text-slate-400', 'Réponds dans ta tête ou à voix haute, puis compare.'),
+    );
+    const afficher = bouton('Afficher la réponse', 'bloc-reveler', () => {
+      const zone = $('correction');
+      zone.replaceChildren(
+        el('p', 'mb-2 text-xs font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-400', 'Réponse'),
+      );
+      const reponse = el('div', 'contenu exo-reponse rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-700');
+      reponse.innerHTML = exo.reponseHtml;
+      zone.appendChild(reponse);
+      zone.classList.remove('hidden');
+      zone.classList.add('exo-apparition');
+      $('interaction').replaceChildren(el('p', 'text-sm text-slate-600 dark:text-slate-400', "L'avais-tu ?"));
+      const su = bouton('Su', BOUTON_PRINCIPAL, () => evaluer(true));
+      const pasSu = bouton('Pas su', BOUTON_SECONDAIRE, () => evaluer(false));
+      $('actions').replaceChildren(su, pasSu);
+      zone.focus({ preventScroll: true });
+    });
+    afficher.setAttribute('aria-controls', 'correction');
+    $('actions').appendChild(afficher);
+
+    function evaluer(su: boolean) {
+      $('interaction').replaceChildren(
+        el('p', 'text-sm font-medium text-slate-700 dark:text-slate-300', su ? 'Noté : su.' : 'Noté : à revoir.'),
+      );
+      corrigerEtSuivre(exo, su, null);
+    }
+  }
+
+  /** QCM, vrai-faux, QCM du vivier. Une bonne réponse : un clic suffit ; plusieurs : cases puis « Valider ». */
+  function interactionChoix(exo: Exercice) {
+    const plusieurs = (exo.bonnes?.length ?? 0) > 1;
+    const grille = el('div', exo.forme === 'vrai-faux' ? 'grid grid-cols-2 gap-2' : 'space-y-2');
+    const boutons = new Map<string, HTMLButtonElement>();
+    const choisis = new Set<string>();
+    const BASE =
+      'w-full min-h-11 rounded-xl border-2 border-slate-200 bg-white px-4 py-2.5 text-left transition hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-indigo-500';
+    for (const c of exo.choix!) {
+      const b = el('button', BASE);
+      b.type = 'button';
+      b.innerHTML = `<span class="exo-choix">${c.html}</span>`;
+      if (plusieurs) b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => {
+        if (!plusieurs) return valider([c.id]);
+        if (choisis.has(c.id)) choisis.delete(c.id);
+        else choisis.add(c.id);
+        b.setAttribute('aria-pressed', String(choisis.has(c.id)));
+        b.classList.toggle('border-indigo-500', choisis.has(c.id));
+      });
+      boutons.set(c.id, b);
+      grille.appendChild(b);
+    }
+    $('interaction').appendChild(grille);
+    if (plusieurs) {
+      $('interaction').prepend(el('p', 'mb-2 text-sm text-slate-600 dark:text-slate-400', 'Plusieurs réponses sont attendues.'));
+      $('actions').appendChild(bouton('Valider', BOUTON_PRINCIPAL, () => valider([...choisis])));
+    }
+
+    function valider(reponse: string[]) {
+      const juste = corriger(exo, reponse);
+      for (const [id, b] of boutons) {
+        b.disabled = true;
+        b.classList.remove('hover:border-indigo-400', 'dark:hover:border-indigo-500');
+        const bonne = exo.bonnes!.includes(id);
+        const prise = reponse.includes(id);
+        // Jamais la couleur seule : chaque choix marqué reçoit un mot.
+        if (bonne || prise) {
+          const marque = el(
+            'span',
+            'mb-1 block text-xs font-semibold tracking-wider uppercase',
+            bonne ? (prise ? '✓ Ta réponse — juste' : '✓ Bonne réponse') : 'Ta réponse',
+          );
+          b.prepend(marque);
+          b.classList.add(bonne ? 'border-emerald-500' : 'border-amber-500');
+        }
+      }
+      corrigerEtSuivre(exo, juste, juste ? 'Juste.' : 'Pas tout à fait : la bonne réponse est indiquée.');
+    }
+  }
+
+  /** Chronologie et étapes : monter / descendre, sans glisser-déposer (utilisable au clavier et au doigt). */
+  function interactionOrdre(exo: Exercice) {
+    const ordre = [...exo.choix!];
+    const liste = el('ol', 'space-y-2');
+    liste.setAttribute('aria-label', 'Ordre proposé');
+    const annonce = el('p', 'sr-only');
+    annonce.setAttribute('aria-live', 'polite');
+
+    const peindre = (focaliser?: { id: string; sens: 'haut' | 'bas' }) => {
+      liste.replaceChildren();
+      ordre.forEach((c, i) => {
+        const li = el(
+          'li',
+          'flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900',
+        );
+        li.dataset.id = c.id;
+        const rang = el('span', 'w-6 flex-none text-center font-mono text-sm text-slate-600 dark:text-slate-400', String(i + 1));
+        const texte = el('span', 'flex-1');
+        texte.innerHTML = c.html;
+        const nom = texteBrut(c.html);
+        const haut = bouton('↑', 'min-h-11 min-w-11 rounded-lg border border-slate-300 text-lg disabled:opacity-40 dark:border-slate-600', () => deplacer(i, -1));
+        haut.setAttribute('aria-label', `Monter : ${nom}`);
+        haut.dataset.sens = 'haut';
+        haut.disabled = i === 0;
+        const bas = bouton('↓', 'min-h-11 min-w-11 rounded-lg border border-slate-300 text-lg disabled:opacity-40 dark:border-slate-600', () => deplacer(i, 1));
+        bas.setAttribute('aria-label', `Descendre : ${nom}`);
+        bas.dataset.sens = 'bas';
+        bas.disabled = i === ordre.length - 1;
+        li.append(rang, texte, haut, bas);
+        liste.appendChild(li);
+      });
+      if (focaliser) {
+        const li = liste.querySelector<HTMLElement>(`li[data-id="${CSS.escape(focaliser.id)}"]`);
+        const cible =
+          li?.querySelector<HTMLButtonElement>(`button[data-sens="${focaliser.sens}"]:not(:disabled)`) ??
+          li?.querySelector<HTMLButtonElement>('button:not(:disabled)');
+        cible?.focus();
+      }
+    };
+    const deplacer = (i: number, d: number) => {
+      const j = i + d;
+      if (j < 0 || j >= ordre.length) return;
+      [ordre[i], ordre[j]] = [ordre[j], ordre[i]];
+      annonce.textContent = `${texteBrut(ordre[j].html)} : position ${j + 1} sur ${ordre.length}.`;
+      peindre({ id: ordre[j].id, sens: d < 0 ? 'haut' : 'bas' });
+    };
+    peindre();
+    $('interaction').append(liste, annonce);
+    $('actions').appendChild(
+      bouton("Valider l'ordre", BOUTON_PRINCIPAL, () => {
+        const reponse = ordre.map((c) => c.id);
+        const juste = corriger(exo, reponse);
+        liste.querySelectorAll('button').forEach((b) => (b.disabled = true));
+        liste.querySelectorAll<HTMLElement>('li').forEach((li, i) => {
+          const bien = exo.attendu![i] === li.dataset.id;
+          li.appendChild(el('span', 'text-xs font-semibold whitespace-nowrap', bien ? '✓ bien placé' : 'à déplacer'));
+        });
+        corrigerEtSuivre(exo, juste, juste ? 'Juste : tout est dans l’ordre.' : "Pas tout à fait : voici l'ordre attendu.");
+      }),
+    );
+  }
+
+  /** Association : pour chaque contenu (portée, définition), choisir le nom dans une liste. */
+  function interactionAssociation(exo: Exercice) {
+    const gauches = exo.choix!.filter((c) => c.id.startsWith('g'));
+    const droites = exo.choix!.filter((c) => c.id.startsWith('d'));
+    const selects: { droite: string; select: HTMLSelectElement; carte: HTMLElement }[] = [];
+    const liste = el('div', 'space-y-3');
+    droites.forEach((d, i) => {
+      const carte = el('div', 'rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900');
+      const texte = el('div', 'contenu text-[0.95rem]');
+      texte.innerHTML = d.html;
+      const id = `assoc-${i}`;
+      const label = el('label', 'mt-2 block text-sm font-medium text-slate-700 dark:text-slate-300', 'Correspond à');
+      label.htmlFor = id;
+      const select = el(
+        'select',
+        'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950',
+      );
+      select.id = id;
+      select.appendChild(Object.assign(el('option', '', 'Choisis…'), { value: '' }));
+      for (const g of gauches) select.appendChild(Object.assign(el('option', '', texteBrut(g.html)), { value: g.id }));
+      carte.append(texte, label, select);
+      liste.appendChild(carte);
+      selects.push({ droite: d.id, select, carte });
+    });
+    $('interaction').appendChild(liste);
+    $('actions').appendChild(
+      bouton('Valider', BOUTON_PRINCIPAL, () => {
+        const reponse = selects.filter((s) => s.select.value).map((s) => `${s.select.value}=${s.droite}`);
+        const attendu = new Set(exo.attendu ?? []);
+        const juste = corriger(exo, reponse);
+        for (const s of selects) {
+          s.select.disabled = true;
+          const bien = attendu.has(`${s.select.value}=${s.droite}`);
+          const bonne = (exo.attendu ?? []).find((p) => p.endsWith(`=${s.droite}`))?.split('=')[0];
+          const nom = texteBrut(gauches.find((g) => g.id === bonne)?.html ?? '');
+          s.carte.appendChild(
+            el('p', 'mt-2 text-sm font-semibold', bien ? '✓ Juste' : `À corriger : ${nom}`),
+          );
+        }
+        corrigerEtSuivre(exo, juste, juste ? 'Juste : toutes les paires sont bonnes.' : 'Pas tout à fait : les bonnes paires sont indiquées.');
+      }),
+    );
+  }
+
+  /* ── 4. Bilan et enregistrement ───────────────────────────────────────── */
+
+  async function terminer() {
+    memoriserFormes();
+    const sus = resultats.filter((r) => r.su).length;
+    $('bilan-titre').textContent = resultats.length
+      ? `${sus} / ${resultats.length} sus`
+      : 'Séance arrêtée avant le premier exercice';
+    $('bilan-detail').textContent = resultats.length
+      ? resultats.length < session.length
+        ? `Tu as fait ${pluriel(resultats.length, 'exercice')} sur ${session.length} prévus.`
+        : `${pluriel(resultats.length, 'exercice')}, chacun sur un bloc essentiel.`
+      : 'Rien n’est enregistré.';
+    montrer('vue-bilan');
+    ($('bilan-titre') as HTMLElement).focus();
+
+    const nomsBlocs = new Map(fiches.flatMap((f) => blocsEssentiels(f).map((b) => [b.id, b.nom ?? ''] as const)));
+    const zoneFiches = $('bilan-fiches');
+    zoneFiches.replaceChildren();
+    for (const fiche of fiches) {
+      const ici = resultats.filter((r) => r.exercice.ficheId === fiche.id);
+      if (!ici.length) continue;
+      const parBloc = new Map<string, boolean>();
+      for (const r of ici) for (const id of r.exercice.blocIds) parBloc.set(id, (parBloc.get(id) ?? true) && r.su);
+      const blocs = [...parBloc].map(([blocId, su]) => ({ blocId, su }));
+      const carte = el('div', 'rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900');
+      carte.appendChild(el('p', 'font-semibold text-slate-900 dark:text-white', fiche.titre));
+      carte.appendChild(
+        el(
+          'p',
+          'mt-1 text-sm text-slate-600 dark:text-slate-400',
+          `${blocs.filter((b) => b.su).length} / ${pluriel(blocs.length, 'bloc')} sus`,
+        ),
+      );
+      const etat = el('p', 'mt-2 text-sm text-slate-600 dark:text-slate-400', 'Enregistrement…');
+      carte.appendChild(etat);
+      zoneFiches.appendChild(carte);
+
+      const secondes = secondesParFiche.get(fiche.id) ?? 0;
+      try {
+        await ajouterMesure(fiche.id, fiche.matiere, 'exercices', secondes);
+      } catch {
+        /* le temps n'est qu'une statistique : son échec ne bloque pas le bilan */
+      }
+      try {
+        const r = await enregistrerTestFiche({ ficheId: fiche.id, matiere: fiche.matiere }, blocs, 'exercice');
+        etat.textContent = `Prochain rappel le ${new Date(`${r.prochainRappel}T12:00:00`).toLocaleDateString('fr-FR', {
+          day: 'numeric',
+          month: 'long',
+        })} — ${r.regle}`;
+      } catch (erreur) {
+        console.warn('Planificateur indisponible :', erreur);
+        etat.textContent = "Le résultat n'a pas pu être versé au planning : il n'est pas enregistré pour cette fiche.";
+        notifier(`Résultat de « ${fiche.titre} » non enregistré dans le planning.`);
+      }
+    }
+
+    const rates = resultats.filter((r) => !r.su);
+    const zone = $('bilan-revoir');
+    zone.replaceChildren();
+    if (rates.length) {
+      zone.appendChild(el('h2', 'mb-2 font-semibold text-slate-900 dark:text-white', 'À revoir'));
+      const ul = el('ul', 'space-y-1 text-sm');
+      for (const r of rates) {
+        const li = el('li');
+        const a = el('a', 'inline-flex min-h-10 items-center text-indigo-700 underline dark:text-indigo-300');
+        a.href = `${lien('/fiche/')}?id=${encodeURIComponent(r.exercice.ficheId)}`;
+        a.textContent = r.exercice.blocIds.map((id) => nomsBlocs.get(id) || 'Bloc').join(', ');
+        li.append(a, el('span', 'text-slate-600 dark:text-slate-400', ` — ${LIBELLES_FORMES[r.exercice.forme].toLowerCase()}`));
+        ul.appendChild(li);
+      }
+      zone.appendChild(ul);
+    } else if (resultats.length) {
+      zone.appendChild(el('p', 'text-sm text-slate-600 dark:text-slate-400', 'Tout est su pour cette séance.'));
+    }
+  }
+
+  /* ── Démarrage ────────────────────────────────────────────────────────── */
+
+  async function initialiser() {
+    toutes = aplatirFiches(await chargerManifeste());
+    restriction = parametreUrl('blocs')?.split(',').filter(Boolean) ?? null;
+
+    $('form-mode').addEventListener('submit', (e) => {
+      e.preventDefault();
+      demarrer(lireMode());
+    });
+    $('changer-fiches').addEventListener('click', () => {
+      restriction = null;
+      montrer('vue-fiches');
+    });
+    $('arreter').addEventListener('click', () => void terminer());
+    $('nouvelle-seance').addEventListener('click', () => preparerMode());
+    preparerChoixFiches();
+
+    const ids = parametreUrl('fiches')?.split(',').filter(Boolean) ?? [];
+    if (ids.length) await chargerFiches(ids);
+    if (!fiches.length) {
+      montrer('vue-fiches');
+      return;
+    }
+    preparerMode();
+
+    // Lancement direct quand l'URL dit déjà comment (lien « rappels du jour »).
+    const mode = parametreUrl('mode');
+    if (mode === 'tout-hasard' || mode === 'tout-ordre') demarrer({ type: mode });
+    else if (mode === 'hasard') demarrer({ type: 'hasard', nombre: Number(parametreUrl('n')) || 10 });
+  }
+
+  auDeverrouillage(initialiser);
+</script>
