@@ -1166,8 +1166,12 @@ export async function importerTout(donnees: ExportProgression, mode: 'fusion' | 
     // L'identité de l'appareil survit : sans elle, chaque copie reçue lui
     // donnerait un nouvel identifiant, et ses compteurs s'éparpilleraient.
     const appareil = await base.get('etat', 'appareil');
+    // La clé d'API (chiffrée) est propre à l'appareil, comme son identité :
+    // restaurer une sauvegarde ne doit pas obliger à la ressaisir.
+    const cleIa = await base.get('etat', 'cleIa');
     await viderProgression(base);
     if (appareil) await base.put('etat', appareil, 'appareil');
+    if (cleIa) await base.put('etat', cleIa, 'cleIa');
   }
 
   const profilLocal = await lireProfil();

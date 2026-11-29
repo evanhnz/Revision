@@ -71,6 +71,52 @@ import Base from '../layouts/Base.astro';
     <p id="message-sources" class="mt-3 hidden text-sm text-emerald-600 dark:text-emerald-400"></p>
   </section>
 
+  <section id="ia" class="mb-8 rounded-2xl border border-slate-200 bg-white p-5 target:ring-2 target:ring-indigo-400 dark:border-slate-800 dark:bg-slate-900">
+    <p class="etiquette text-indigo-600 dark:text-indigo-400">Restitution à blanc</p>
+    <h2 class="mt-1 mb-2 text-lg font-semibold text-slate-900 dark:text-white">Correction par l'IA</h2>
+    <p class="mb-4 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
+      Après une restitution écrite, Claude (Anthropic) peut comparer ton texte aux blocs
+      essentiels de la fiche et te dire, bloc par bloc, ce qui est restitué, incomplet, faux ou
+      manquant. Il te faut pour cela ta propre clé d'API Anthropic.
+    </p>
+
+    <div class="mb-4 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
+      <p class="mb-2 font-semibold">À savoir avant d'activer</p>
+      <ul class="list-disc space-y-1 pl-5">
+        <li>Le contenu de la fiche et ton texte restitué sont <strong>envoyés à Anthropic</strong> à chaque correction.</li>
+        <li>Coût estimé : <strong>environ 0,10 $ par correction</strong>, facturé sur ton compte Anthropic.</li>
+        <li>
+          Fixe une limite de dépense sur <a href="https://platform.claude.com/" target="_blank" rel="noopener noreferrer" class="font-medium underline underline-offset-2">platform.claude.com</a> pour ne jamais avoir de surprise.
+        </li>
+        <li>La clé est stockée <strong>chiffrée, sur cet appareil uniquement</strong> : elle n'est pas synchronisée, il faut la saisir sur chaque appareil.</li>
+      </ul>
+    </div>
+
+    <p id="statut-ia" class="mb-3 text-sm font-medium text-slate-700 dark:text-slate-200">…</p>
+
+    <form id="form-ia" class="max-w-2xl" autocomplete="off">
+      <label for="cle-ia" class="text-sm font-medium text-slate-700 dark:text-slate-200">Clé d'API Anthropic</label>
+      <input id="cle-ia" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"
+        aria-describedby="aide-cle-ia"
+        class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:ring-indigo-900" />
+      <p id="aide-cle-ia" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+        Le champ reste vide une fois la clé enregistrée : elle n'est jamais réaffichée.
+      </p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button id="enregistrer-ia" type="submit" class="min-h-11 rounded-lg bg-indigo-600 px-5 py-2 font-medium text-white transition hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-60">
+          Enregistrer
+        </button>
+        <button id="tester-ia" type="button" class="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-transparent dark:text-slate-200 dark:hover:bg-slate-800">
+          Tester la clé
+        </button>
+        <button id="effacer-ia" type="button" class="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-transparent dark:text-slate-200 dark:hover:bg-slate-800">
+          Effacer
+        </button>
+      </div>
+    </form>
+    <p id="message-ia" role="status" aria-live="polite" class="mt-3 hidden max-w-2xl text-sm"></p>
+  </section>
+
   <div class="grid gap-5 lg:grid-cols-2">
     <section class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
       <h2 class="mb-2 text-lg font-semibold text-slate-900 dark:text-white">Exporter</h2>
@@ -149,8 +195,97 @@ import Base from '../layouts/Base.astro';
     type ReglagesContenu,
     type ReglagesNiveau,
   } from '../lib/niveau';
+  import { cleIaPresente, enregistrerCleIa, messageErreurIa, testerCleIa } from '../lib/ia';
 
   const $ = (id: string) => document.getElementById(id)!;
+
+  /* ── Correction par l'IA : clé d'API ─────────────────────────────────── */
+
+  function messageIa(texte: string, ton: 'succes' | 'erreur' | 'info') {
+    const zone = $('message-ia');
+    zone.textContent = texte;
+    // Le ton est doublé d'un mot (« Clé valide », « Échec ») : jamais la couleur seule.
+    zone.className = `mt-3 max-w-2xl text-sm ${
+      ton === 'succes'
+        ? 'text-emerald-700 dark:text-emerald-400'
+        : ton === 'erreur'
+          ? 'text-red-700 dark:text-red-400'
+          : 'text-slate-600 dark:text-slate-300'
+    }`;
+  }
+
+  async function peindreStatutIa() {
+    const presente = await cleIaPresente();
+    $('statut-ia').textContent = presente
+      ? '✓ Clé enregistrée sur cet appareil.'
+      : 'Aucune clé enregistrée sur cet appareil : la correction par l\'IA est désactivée.';
+    ($('effacer-ia') as HTMLButtonElement).disabled = !presente;
+    return presente;
+  }
+
+  async function brancherIa() {
+    const champ = $('cle-ia') as HTMLInputElement;
+    const boutons = ['enregistrer-ia', 'tester-ia', 'effacer-ia'].map((id) => $(id) as HTMLButtonElement);
+    // Pendant un appel, on fige les boutons : deux tests simultanés coûteraient double.
+    const occupe = async (fn: () => Promise<void>) => {
+      boutons.forEach((b) => (b.disabled = true));
+      try {
+        await fn();
+      } finally {
+        boutons.forEach((b) => (b.disabled = false));
+        await peindreStatutIa();
+      }
+    };
+
+    await peindreStatutIa();
+
+    $('form-ia').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cle = champ.value.trim();
+      if (!cle) {
+        messageIa('Colle d\'abord ta clé dans le champ.', 'erreur');
+        champ.focus();
+        return;
+      }
+      void occupe(async () => {
+        try {
+          await enregistrerCleIa(cle);
+          champ.value = '';
+          messageIa('Clé enregistrée, chiffrée sur cet appareil. Tu peux la tester.', 'succes');
+        } catch (erreur) {
+          messageIa(`Échec : ${messageErreurIa(erreur)}`, 'erreur');
+        }
+      });
+    });
+
+    $('tester-ia').addEventListener('click', () => {
+      // On teste ce qui est saisi s'il y a quelque chose, sinon la clé enregistrée.
+      const saisie = champ.value.trim();
+      void occupe(async () => {
+        messageIa('Test en cours…', 'info');
+        try {
+          await testerCleIa(saisie || undefined);
+          messageIa(
+            saisie
+              ? 'Clé valide. Pense à l\'enregistrer.'
+              : 'Clé valide : la correction par l\'IA est prête.',
+            'succes',
+          );
+        } catch (erreur) {
+          messageIa(`Échec du test : ${messageErreurIa(erreur)}`, 'erreur');
+        }
+      });
+    });
+
+    $('effacer-ia').addEventListener('click', () => {
+      if (!confirm('Effacer la clé d\'API de cet appareil ?')) return;
+      void occupe(async () => {
+        await enregistrerCleIa(null);
+        champ.value = '';
+        messageIa('Clé effacée de cet appareil.', 'info');
+      });
+    });
+  }
 
   /**
    * Les quatre sources, et leur libellé. Le QCM-DGFiP est décoché par défaut :
@@ -342,6 +477,7 @@ import Base from '../layouts/Base.astro';
   auDeverrouillage(async () => {
     await afficherResume();
     await brancherReglages();
+    await brancherIa();
 
     afficherSynchro(statutSynchro());
     document.addEventListener(EVENEMENT_SYNCHRO, (e) => afficherSynchro((e as CustomEvent<StatutSynchro>).detail));
@@ -386,6 +522,7 @@ import Base from '../layouts/Base.astro';
       if (!confirm('Dernière confirmation : cette action est irréversible.')) return;
       await toutEffacer();
       await afficherResume();
+      await peindreStatutIa();
       notifier('Progression effacée', 'info');
     });
   });
