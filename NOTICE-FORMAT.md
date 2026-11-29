@@ -4,12 +4,19 @@ Rédige les fiches demandées au format ci-dessous, **exactement**, pour qu'elle
 
 ## Méthode de travail
 
-1. **Découpe.** Une fiche par notion ou par séance de cours/TD. Une fiche trop longue (plus d'une vingtaine de blocs) se scinde en deux.
+1. **Découpage, avec moi d'abord.** Avant de rédiger quoi que ce soit, propose-moi un plan de découpage et **attends ma validation** :
+   - la liste des fiches envisagées, chacune avec son `titre` et son `chemin` ;
+   - pour chacune, les blocs essentiels prévus (arrêts, définitions, textes…), en une ligne ;
+   - les points où tu hésites (une notion à scinder ou à regrouper, une catégorie à créer).
+
+   Le découpage suit **ma structure** — plan du cours, séances de TD, arborescence existante — et non un critère de longueur. Une grande notion devient une catégorie qui regroupe plusieurs fiches. Ne rédige les fiches qu'une fois le plan validé, éventuellement corrigé par moi.
 2. **Source.** Travaille à partir du cours, de la plaquette de TD ou des documents que je te fournis. Ce qu'ils ne contiennent pas (date, numéro de pourvoi, formule d'un arrêt), ne le complète pas de mémoire sans le signaler : `[[?…]]` dans le texte, et pas de champ `formule`.
 3. **Cours complet.** Explique avec tes mots, puis **mets dans un bloc tout ce qui est à savoir par cœur** : chaque arrêt, chaque définition, chaque article cité, chaque raisonnement à dérouler, chaque comparaison, chaque liste à retenir. Ce qui n'est pas dans un bloc ne sera jamais interrogé.
 4. **Questions.** Écris le vivier : **au moins deux questions par bloc essentiel**, sous des angles différents (définir, justifier, appliquer à un cas, distinguer d'une notion voisine), plus quelques questions qui relient deux blocs.
 5. **Prétest** (facultatif) : 3 à 16 QCM d'orientation, posés avant la lecture.
 6. **Relis-toi avec la liste de contrôle** en fin de notice avant de répondre.
+
+Si je te demande directement les fiches en te donnant moi-même le découpage, passe l'étape 1.
 
 ## Comment l'application utilise la fiche
 
@@ -206,6 +213,7 @@ De 3 à 16 QCM d'orientation posés **avant** la première lecture. Se tromper e
 
 ## Liste de contrôle (à vérifier avant de répondre)
 
+- [ ] Le découpage suit le plan que j'ai validé.
 - [ ] Chaque fiche commence par `---`, contient `titre` et `chemin`, et se ferme par `---`.
 - [ ] Les sections s'intitulent exactement `## Prétest`, `## Cours complet`, `## Questions` ; aucun autre titre `##`.
 - [ ] Chaque bloc `:::` est fermé par `:::` seul sur sa ligne, et a tous ses champs obligatoires.
