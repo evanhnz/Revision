@@ -449,6 +449,8 @@ export interface EtatBloc {
   oublis: number;
   /** Horodatage de la dernière écriture : arbitre la fusion entre appareils. */
   majLe: string;
+  /** Jour de découverte de la fiche (AAAA-MM-JJ) : sert à compter la charge du jour. */
+  decouverte?: string;
 }
 
 export type Intensite = 'soutenue' | 'normale' | 'legere';
