@@ -123,14 +123,14 @@ import Section from '../components/Section.astro';
       </p>
     </section>
 
-    <!-- Séance du jour : proposée automatiquement par la rotation.
+    <!-- Aujourd'hui : résumé du planificateur par objectifs.
          C'est la <section> qui porte « hidden », et non le lien : un <a> dont
          on retire « hidden » repasserait en « display: inline », et la carte
          perdrait son fond, sa bordure et ses marges intérieures. -->
     <section id="bloc-seance" class="hidden">
       <a
         id="carte-seance"
-        href="planification/"
+        href="aujourdhui/"
         class="block rounded-xl border border-indigo-200 bg-indigo-50 p-5 transition hover:border-indigo-400 dark:border-indigo-800 dark:bg-indigo-950/40 dark:hover:border-indigo-600"
       >
         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -209,16 +209,9 @@ import Section from '../components/Section.astro';
   import { lireProfil, tousLesJours, jourISO, ajouterJours } from '../lib/db';
   import { BADGES, calculerNiveau, statutStreak, vueLongTerme } from '../lib/gamification';
   import { formaterDuree, lien, pluriel } from '../lib/ui';
-  import { chargerManifeste } from '../lib/contenu';
-  import {
-    estRepos,
-    fichesDuTheme,
-    historique,
-    seanceDuJour,
-    theme as themeParId,
-  } from '../lib/planification';
-  import { chargerFiche } from '../lib/contenu';
-  import { aProposer, montrer as montrerPretest } from '../lib/pretest';
+  import { aplatirFiches, chargerManifeste } from '../lib/contenu';
+  import { tousLesObjectifs } from '../lib/db';
+  import { journee } from '../lib/planificateur';
   import { entreesOuvertes } from '../lib/journal';
   import { zoneDeTravail } from '../lib/niveau';
 
@@ -467,77 +460,44 @@ import Section from '../components/Section.astro';
     }
   }
 
-  async function afficherSeanceDuJour() {
-    const seance = await seanceDuJour();
-    const sujet = themeParId(seance.theme);
-    if (!sujet) return;
-
-    const passees = await historique(seance.theme);
-    const terminee = seance.statut === 'terminee';
-    const nombreRappels = seance.etendue ? Math.min(4, passees.length) : Math.min(2, passees.length);
-
-    const repos = estRepos(seance.theme);
-    document.getElementById('seance-etiquette')!.textContent = repos
-      ? 'Aucune révision prévue'
-      : terminee
-        ? 'Séance du jour — terminée'
-        : 'Séance du jour';
-    document.getElementById('seance-titre')!.textContent = `${sujet.icone} ${sujet.nom}`;
-    document.getElementById('seance-detail')!.textContent = repos
-      ? "Journée de repos : rien n'est programmé, et votre série reste intacte."
-      : terminee
-      ? 'C\'est fait pour aujourd\'hui. Vous pouvez relire vos notes de séance.'
-      : nombreRappels === 0
-        ? 'Première séance sur cette matière : directement le contenu du jour, puis la note de séance.'
-        : `Restitution à blanc ${
-            nombreRappels === 1 ? 'de la séance précédente' : `des ${nombreRappels} séances précédentes`
-          }, puis contenu du jour et note de séance.`;
-    // Un <span> réaffiché redevient « inline » : on bascule explicitement vers
-    // « inline-flex », sans quoi la pastille perdrait ses marges verticales.
-    const badge = document.getElementById('seance-badge')!;
-    badge.classList.toggle('hidden', !seance.etendue);
-    badge.classList.toggle('inline-flex', seance.etendue);
-
-    document.getElementById('carte-seance')!.setAttribute('href', lien('/planification/'));
-    document.getElementById('bloc-seance')!.classList.remove('hidden');
-
-    if (!terminee && !repos) await proposerPretest(seance.theme);
-  }
-
   /**
-   * Propose le prétest d'une fiche du jour, si l'une d'elles en a un qu'elle
-   * n'a pas encore reçu.
-   *
-   * On ne déchiffre que les fiches dont le manifeste annonce un prétest, et on
-   * s'arrête à la première candidate : ouvrir toute une matière pour savoir
-   * laquelle proposer coûterait bien plus que ce que la proposition rapporte.
+   * Résumé du jour, tiré du planificateur par objectifs (qui remplace la
+   * rotation hebdomadaire) : combien de fiches à tester, combien à découvrir.
    */
-  async function proposerPretest(themeId: string) {
-    const manifeste = await chargerManifeste();
-    const candidates = fichesDuTheme(manifeste, themeId).filter((f) => f.aPretest);
-    for (const legere of candidates.slice(0, 8)) {
-      const complete = await chargerFiche(legere.id).catch(() => null);
-      if (!complete || !(await aProposer(complete))) continue;
-
-      document.getElementById('pretest-titre')!.textContent = complete.titre;
-      document
-        .getElementById('pretest-fiche')!
-        .setAttribute('href', `${lien('/fiche/')}?id=${encodeURIComponent(complete.id)}`);
-      const bloc = document.getElementById('bloc-pretest')!;
-      const hote = document.getElementById('pretest-hote')!;
-      document.getElementById('pretest-lancer')!.addEventListener(
-        'click',
-        () => {
-          void montrerPretest(complete, hote).then(() => {
-            // Une fois le prétest passé, la fiche est la suite naturelle.
-            location.href = `${lien('/fiche/')}?id=${encodeURIComponent(complete.id)}`;
-          });
-        },
-        { once: true },
-      );
-      bloc.classList.remove('hidden');
+  async function afficherSeanceDuJour() {
+    const objectifs = (await tousLesObjectifs()).filter((o) => !o.archive);
+    const carte = document.getElementById('carte-seance')!;
+    document.getElementById('seance-etiquette')!.textContent = "Aujourd'hui";
+    if (!objectifs.length) {
+      document.getElementById('seance-titre')!.textContent = 'Aucun objectif en cours';
+      document.getElementById('seance-detail')!.textContent =
+        "Crée un objectif (une échéance et ses fiches) : l'appli organisera chaque jour ce qu'il y a à découvrir et à te tester.";
+      carte.setAttribute('href', lien('/objectifs/nouveau/'));
+      document.getElementById('bloc-seance')!.classList.remove('hidden');
       return;
     }
+    const manifeste = await chargerManifeste();
+    const fiches = aplatirFiches(manifeste).map((f) => ({
+      ficheId: f.id,
+      titre: f.titre,
+      matiere: f.chemin?.[0] ?? '',
+      blocIds: f.blocs ?? [],
+    }));
+    try {
+      const jour = await journee(fiches);
+      const total = jour.aTester.length + jour.aDecouvrir.length;
+      document.getElementById('seance-titre')!.textContent = total
+        ? `${pluriel(jour.aTester.length, 'fiche')} à me tester · ${pluriel(jour.aDecouvrir.length, 'fiche')} à découvrir`
+        : "Rien de prévu aujourd'hui";
+      document.getElementById('seance-detail')!.textContent = total
+        ? `Charge : ${String(jour.charge).replace('.', ',')} fiche(s) sur ${jour.capacite} prévues.`
+        : 'Tous tes rappels sont à jour.';
+    } catch {
+      document.getElementById('seance-titre')!.textContent = 'Voir le programme du jour';
+      document.getElementById('seance-detail')!.textContent = '';
+    }
+    carte.setAttribute('href', lien('/aujourdhui/'));
+    document.getElementById('bloc-seance')!.classList.remove('hidden');
   }
 
   // « auDeverrouillage » : barre de progression, garde-fou de 5 secondes et

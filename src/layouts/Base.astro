@@ -25,10 +25,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 // est la version affichée à côté de l'icône sur les grands écrans.
 const onglets = [
   { id: 'accueil', libelle: 'Tableau de bord', court: 'Accueil', href: `${base}/`, icone: '🏠' },
-  { id: 'planification', libelle: 'Planification des révisions', court: 'Planning', href: `${base}/planification/`, icone: '🗓️' },
+  { id: 'aujourdhui', libelle: "Aujourd'hui : fiches à découvrir et à me tester", court: "Aujourd'hui", href: `${base}/aujourdhui/`, icone: '🗓️' },
+  { id: 'objectifs', libelle: 'Objectifs et échéances', court: 'Objectifs', href: `${base}/objectifs/`, icone: '🎯' },
   { id: 'bibliotheque', libelle: 'Bibliothèque', court: 'Cours', href: `${base}/bibliotheque/`, icone: '📚' },
   { id: 'flashcards', libelle: 'Flashcards', court: 'Cartes', href: `${base}/flashcards/`, icone: '🃏' },
-  { id: 'quiz', libelle: 'Quiz', court: 'Quiz', href: `${base}/quiz/`, icone: '🎯' },
+  { id: 'entrainement', libelle: 'Entraînement : exercices variés', court: 'Exercices', href: `${base}/entrainement/`, icone: '🏋️' },
+  { id: 'quiz', libelle: 'Quiz', court: 'Quiz', href: `${base}/quiz/`, icone: '❓' },
   { id: 'journal', libelle: "Journal d'erreurs", court: 'Erreurs', href: `${base}/journal/`, icone: '🩹' },
   { id: 'cog-training', libelle: 'Cog-Training — entraînement cognitif', court: 'Cog-Training', href: `${base}/cog-training/`, icone: '🧩' },
   { id: 'editeur', libelle: 'Éditeur de fiches', court: 'Éditeur', href: `${base}/editeur/`, icone: '✏️' },
