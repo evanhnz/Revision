@@ -2,11 +2,13 @@
 
 Rédige les fiches demandées au format ci-dessous, **exactement**, pour qu'elles s'importent sans retouche dans mon application de révision. Une fiche par notion ou par séance. Plusieurs fiches peuvent se suivre dans la même réponse : chacune commence par son propre en-tête.
 
-Une fiche compte cinq sections, toutes facultatives : `Prétest`, `Cours complet`, `Fiche de révision`, `Flashcards`, `Quiz`.
+## Comment l'application utilise la fiche
 
-- Le **cours complet** se lit : du Markdown découpé en blocs typés (texte, arrêt, définition, à retenir).
-- La **fiche de révision** se travaille de tête : une suite de blocs dont les réponses sont masquées jusqu'à ce que je les affiche.
-- Les **flashcards** alimentent la répétition espacée ; le **prétest** et le **quiz** sont des QCM.
+- Le **cours complet** se lit en entier, ou en vue **Essentiel** : seuls les blocs à apprendre par cœur restent affichés. En mode **Me tester**, leurs réponses sont masquées.
+- Chaque bloc essentiel (arrêt, définition, texte, étapes, comparaison, à retenir) est une **connaissance** que l'application fait revenir par répétition espacée. À chaque retour, elle pose une question **différente** : soit fabriquée automatiquement à partir des champs du bloc, soit tirée des **questions** que tu écris.
+- Les champs des blocs doivent donc être **exacts et complets** : ce sont eux qui servent à fabriquer les questions (« quel arrêt correspond à cette formule ? », vrai ou faux, intrus, chronologie…).
+
+Une fiche compte trois sections : `Prétest` (facultatif), `Cours complet` (obligatoire), `Questions` (obligatoire).
 
 ---
 
@@ -14,161 +16,181 @@ Une fiche compte cinq sections, toutes facultatives : `Prétest`, `Cours complet
 
 ```markdown
 ---
-titre: "L'application de la loi pénale dans l'espace"
-chemin: ["Droit pénal général", "TD", "Séance 8"]
-contexte: "L2 · TD séance 8"
-ordre: 8
-tags: ["territorialité", "compétence personnelle"]
+titre: "La police administrative : notion et contrôle"
+chemin: ["Droit administratif", "Police administrative"]
+contexte: "L2 · Séance 3"
+ordre: 3
+tags: ["ordre public", "proportionnalité"]
 ---
 ```
 
 - `titre` : obligatoire.
 - `chemin` : obligatoire. De la matière à la sous-catégorie la plus précise. Le **premier élément est la matière** : il fixe la couleur de la fiche. Reprends **exactement** les noms de catégories existants indiqués plus bas.
-- `contexte` : facultatif. Ligne courte affichée au-dessus du titre (niveau, séance, cours ou TD).
-- `ordre` : facultatif. Position dans la catégorie.
-- `tags` : facultatif.
+- `contexte` : facultatif. Ligne courte affichée au-dessus du titre (niveau, séance).
+- `ordre`, `tags` : facultatifs.
 
 ---
 
 ## Cours complet
 
-Du Markdown ordinaire (paragraphes, **gras**, *italique*, listes, tableaux), avec :
+Du Markdown ordinaire pour l'explication (paragraphes, **gras**, *italique*, listes, tableaux), avec :
 
-- des sous-titres en `###` (I., II.) et `####` (A., B.) ; jamais `##`, réservé aux sections ;
-- des **blocs**, ouverts par `:::type` et fermés par `:::` seul sur sa ligne ;
-- des **références** entre doubles crochets.
+- des sous-titres `###` (I., II.) et `####` (A., B.) ; jamais `##`, réservé aux sections ;
+- des **blocs**, ouverts par `:::type` et fermés par `:::` seul sur sa ligne. À l'intérieur, une ligne par champ, sous la forme `champ: "valeur"` ;
+- des **références** entre doubles crochets : `[[art. 113-7 C. pén.]]` si elle est vérifiée, `[[?Crim. 23 avr. 1981]]` en cas de doute (le `?` est obligatoire dès qu'il y a un doute).
 
-### Les blocs du cours
+Le texte explicatif hors blocs n'apparaît pas dans la vue Essentiel et ne sert pas aux questions : **tout ce qui est à savoir par cœur doit être dans un bloc.**
 
-| Bloc | Ouverture | Contenu |
-|---|---|---|
-| Fiabilité | `:::fiabilite` | Avertissement sur les sources (en tête de cours, une fois au plus). |
-| Texte | `:::texte art. 113-2, al. 1 C. pén.` | La citation exacte du texte, entre guillemets « ». |
-| Arrêt | `:::arret Crim. 22 août 2018, n° 18-80.848` | La portée en une ou deux phrases. Une ligne `> Apport : …` pour l'apport ou la formule. |
-| Définition | `:::definition Théorie de l'ubiquité` | La définition, en une ou deux phrases. |
-| À retenir | `:::retenir` | Une liste de 2 à 4 points, une idée par point. |
+### Blocs essentiels
 
-### Les références
+**Arrêt**
 
-- `[[art. 113-7 C. pén.]]` : référence vérifiée.
-- `[[?Crim. 23 avr. 1981]]` : référence **à vérifier** (date, numéro ou contenu incertain). Le point d'interrogation est obligatoire dès qu'il y a un doute.
+```
+:::arret
+nom: "Morsang-sur-Orge"
+juridiction: "CE, Ass."
+date: "27 octobre 1995"
+portee: "La dignité de la personne humaine est une composante de l'ordre public, même en l'absence de circonstances locales particulières."
+formule: "« le respect de la dignité de la personne humaine est une des composantes de l'ordre public »"
+piege: "Ne pas confondre avec Films Lutétia, qui exige des circonstances locales."
+renvoi: "TD police, zone 4, question 2"
+:::
+```
+
+- Obligatoires : `nom`, `juridiction`, `date`, `portee`.
+- Facultatifs : `numero` (n° de pourvoi ou de requête), `formule`, `apport`, `piege`, `renvoi`.
+- `portee` : une à deux phrases, la règle posée par l'arrêt.
+- `formule` : **citation exacte** de l'arrêt, entre « ». En cas de doute, ne mets pas le champ.
+- `date` : en toutes lettres (« 27 octobre 1995 »). Si tu n'as que l'année, écris l'année seule.
+
+**Définition**
+
+```
+:::definition
+terme: "Police administrative"
+texte: "Pouvoir d'adopter des mesures restrictives des libertés pour prévenir les troubles à l'ordre public."
+:::
+```
+
+**Texte** (article cité)
+
+```
+:::texte
+ref: "art. L. 2212-2 CGCT"
+citation: "« La police municipale a pour objet d'assurer le bon ordre, la sûreté, la sécurité et la salubrité publiques. »"
+:::
+```
+
+La citation est **exacte**. Si tu ne connais que le sens de l'article, utilise un bloc `definition` ou `retenir`, pas `texte`.
+
+**Étapes** (raisonnement ou méthode à dérouler dans l'ordre)
+
+```
+:::etapes
+titre: "Contrôler une mesure de police"
+- "La mesure poursuit-elle un but d'ordre public ?"
+- "La menace est-elle réelle ?"
+- "La mesure est-elle nécessaire, adaptée et proportionnée ?"
+:::
+```
+
+**Comparer** (deux ou trois notions voisines, critère par critère)
+
+```
+:::comparer
+titre: "Police administrative et police judiciaire"
+colonnes: ["Administrative", "Judiciaire"]
+- critere: "Finalité"
+  valeurs: ["Prévenir un trouble", "Réprimer une infraction déterminée"]
+- critere: "Juge compétent"
+  valeurs: ["Juge administratif", "Juge judiciaire"]
+:::
+```
+
+Chaque ligne a autant de `valeurs` que de `colonnes`, dans le même ordre. Trois colonnes au plus.
+
+**À retenir**
+
+```
+:::retenir
+titre: "Les composantes de l'ordre public"
+- "Sécurité, tranquillité, salubrité publiques"
+- "Moralité publique, sous condition de circonstances locales"
+- "Dignité de la personne humaine"
+:::
+```
+
+De 2 à 6 points, une idée par point.
+
+### Bloc non essentiel
+
+**Fiabilité** : avertissement sur les sources, en tête de cours, une fois au plus. Texte libre.
+
+```
+:::fiabilite
+Articles relus sur une version consolidée de 2022 : contrôle les numéros dans ton Code à jour.
+:::
+```
+
+### Identité d'un bloc
+
+L'application reconnaît un bloc à son type et à son nom (`nom`, `terme`, `ref` ou `titre`). **Ne renomme pas un bloc** d'une version à l'autre de la fiche : sa progression serait perdue. Deux blocs du même type ne peuvent pas porter le même nom dans une fiche.
 
 ---
 
-## Fiche de révision
+## Questions
 
-Une **liste YAML de blocs**. Chaque élément commence par le type du bloc. L'ordre de la liste est l'ordre d'affichage.
-
-### Les blocs de la fiche
-
-**Étapes** : un raisonnement à dérouler dans l'ordre (méthode, plan de résolution).
+Le **vivier** de questions écrites, en complément des questions fabriquées automatiquement. C'est ici que vont les questions qu'aucun champ ne permet de fabriquer : questions de cours, cas courts, questions « pourquoi », liens entre deux blocs.
 
 ```yaml
-- etapes:
-    titre: "Raisonnement · dans cet ordre"
-    liste:
-      - q: "Commise sur le territoire ?"
-        ref: "113-1, 113-2"
-      - q: "Auteur français ?"
-        ref: "113-6"
-```
-
-**Carte** : une question, une réponse courte. C'est le bloc principal.
-
-```yaml
-- carte:
-    q: "Indivisibilité ou connexité : laquelle étend la compétence française ?"
-    r: "L'indivisibilité seulement : un lien tel que les faits ne se comprennent pas les uns sans les autres."
-    ref: "Crim. 31 mai 2016"
-```
-
-**Définitions** : un lot de termes à connaître.
-
-```yaml
-- definitions:
-    - terme: "Loi-écran"
-      texte: "Le juge administratif refuse de contrôler, même indirectement, la constitutionnalité de la loi."
-```
-
-**Comparer** : deux ou trois notions voisines, côte à côte.
-
-```yaml
-- comparer:
-    titre: "Délits commis à l'étranger"
-    colonnes:
-      - nom: "Active"
-        ref: "113-6"
-        texte: "Auteur français, double incrimination"
-      - nom: "Passive"
-        ref: "113-7"
-        texte: "Victime française, délit puni d'emprisonnement"
-    commun: "113-8 (plainte ou dénonciation) et 113-9 (non bis in idem)."
-```
-
-**Arrêt** : les repères d'une décision.
-
-```yaml
-- arret:
-    nom: "Crim. 7 nov. 2023, n° 22-87.230"
-    contexte: "Apologie du terrorisme, tweets depuis l'Algérie"
-    probleme: "L'accessibilité depuis la France de propos diffusés de l'étranger suffit-elle à localiser l'infraction en France ?"
-    solution: "Non : il faut un critère de rattachement (langue, contenu visant la France, contexte)."
-    formule: "« un critère de rattachement »"
-    piege: "Rejet par substitution de motifs : la Cour approuve la condamnation, pas le motif de la cour d'appel."
-    renvoi: "TD séance 8, arrêt 1"
-```
-
-Champs de l'arrêt : `nom`, `probleme` et `solution` sont obligatoires ; `contexte`, `formule`, `piege` et `renvoi` sont facultatifs. Une formule est une **citation exacte** de l'arrêt ; en cas de doute, ne la mets pas.
-
-### Règles de construction
-
-- **Une carte = une seule information**, une réponse de une à deux phrases. Une liste à retenir devient plusieurs cartes, ou un bloc `etapes`.
-- La question se comprend seule, sans le cours sous les yeux.
-- Pas de doublon entre les cartes de la fiche et les flashcards : la fiche sert à vérifier la compréhension de la séance, les flashcards à mémoriser durablement.
-- `comparer` : trois colonnes au plus, textes courts.
-- Vise 5 à 15 blocs par fiche.
-
----
-
-## Prétest, Flashcards, Quiz
-
-Inchangés.
-
-```yaml
-## Prétest
-- question: "Le silence d'un contractant peut-il constituer un dol ?"
+- sur: "Morsang-sur-Orge"
+  q: "Pourquoi la dignité humaine échappe-t-elle à l'exigence de circonstances locales ?"
+  r: "Parce qu'elle tient à la personne et non au contexte : son atteinte trouble l'ordre public partout."
+- sur: "Morsang-sur-Orge"
+  q: "Un maire peut-il interdire un spectacle dégradant en l'absence de tout risque de trouble matériel ?"
   options: ["Oui", "Non"]
   reponse: "Oui"
-
-## Flashcards
-- q: "Quel article définit le dol ?"
-  r: "L'article 1137 du Code civil."
-
-## Quiz
-- question: "Le dol est sanctionné par :"
-  options:
-    - "La nullité relative"
-    - "La nullité absolue"
-  reponse: "La nullité relative"
-  explication: "Article 1131 du Code civil."
+  explication: "Morsang-sur-Orge : la dignité est une composante de l'ordre public en elle-même."
 ```
 
-- `Prétest` : 3 à 16 questions d'orientation, posées avant la lecture ; pas de reprise du quiz.
-- `Quiz` : `reponse` reprend exactement une option ; `reponses: ["…", "…"]` s'il y en a plusieurs.
+- `sur` : obligatoire. Le nom du bloc concerné (`nom`, `terme`, `ref` ou `titre`), écrit exactement comme dans le cours. Pour une question qui relie plusieurs blocs : `sur: ["Benjamin", "Daudignac"]`.
+- **Question ouverte** : `q` et `r` (réponse attendue, courte et complète).
+- **QCM** : `q`, `options` (au moins deux), `reponse` (texte exact d'une option, ou `reponses: ["…", "…"]` s'il y en a plusieurs), `explication` (recommandée).
+
+### Règles du vivier
+
+- **Exhaustivité** : chaque bloc essentiel a **au moins une** question, et de préférence deux ou trois sous des angles différents. Une fiche dont un bloc essentiel n'a aucune question est **refusée** à l'import.
+- Une question = une seule chose à trouver. La question se comprend seule, sans le cours sous les yeux.
+- Varie les angles : définir, justifier, appliquer à un cas, distinguer d'une notion voisine, citer une condition.
+- QCM : une seule bonne réponse sauf mention contraire, des distracteurs plausibles, pas d'indice dans la formulation, pas de « toutes les réponses ».
+- Ne recopie pas une question que l'application fabrique déjà (« quelle est la portée de… », « quel arrêt correspond à cette formule… »).
+
+---
+
+## Prétest (facultatif)
+
+De 3 à 16 QCM d'orientation posés **avant** la première lecture. Se tromper est attendu. Ne reprends pas une question du vivier.
+
+```yaml
+- question: "Un maire peut-il interdire une activité pour un motif de moralité publique ?"
+  options: ["Oui, toujours", "Oui, sous condition de circonstances locales", "Non, jamais"]
+  reponse: "Oui, sous condition de circonstances locales"
+```
 
 ---
 
 ## Syntaxe
 
-- Toutes les valeurs YAML entre guillemets droits `"…"`. À l'intérieur, apostrophes `'` ou guillemets français « ».
-- Indentation : deux espaces par niveau, exactement comme dans les exemples.
+- Valeurs entre guillemets droits `"…"`. À l'intérieur, apostrophes `'` ou guillemets français « ».
+- Dans un bloc `:::`, un champ par ligne ; les listes commencent par `- ` ; deux espaces d'indentation pour les sous-champs (`valeurs:` dans `comparer`).
 - Un bloc `:::` se ferme toujours par `:::` seul sur sa ligne.
 - Ne mets pas la fiche dans un bloc de code et n'ajoute rien entre deux fiches.
+- L'ancien format (sections `Fiche simplifiée`, `Flashcards`, `Quiz`, champs `matiere` et `fascicule`) n'est plus accepté.
 
 ## Fond
 
 - Cite la source de chaque règle : article ou décision (juridiction, formation, date, numéro).
-- N'invente aucune référence ni aucune formule. Au moindre doute : `[[?…]]` dans le cours, et pas de champ `formule` dans la fiche.
+- N'invente aucune référence, aucune date, aucune formule. Au moindre doute : `[[?…]]` dans le texte, et pas de champ `formule` ni de bloc `texte`.
 - Rédige avec tes propres mots ; ne recopie pas un manuel.
 
 ---
@@ -177,109 +199,112 @@ Inchangés.
 
 ```markdown
 ---
-titre: "L'application de la loi pénale dans l'espace"
-chemin: ["Droit pénal général", "TD", "Séance 8"]
-contexte: "L2 · TD séance 8"
+titre: "La police administrative : notion et contrôle"
+chemin: ["Droit administratif", "Police administrative"]
+contexte: "L2 · Séance 3"
 ---
 
 ## Prétest
 
-- question: "Une infraction commise à l'étranger peut-elle être jugée en France ?"
+- question: "Un maire peut-il interdire une activité pour un motif de moralité publique ?"
+  options: ["Oui, toujours", "Oui, sous condition de circonstances locales", "Non, jamais"]
+  reponse: "Oui, sous condition de circonstances locales"
+- question: "Le juge contrôle-t-il la proportionnalité d'une mesure de police ?"
   options: ["Oui", "Non"]
   reponse: "Oui"
-- question: "Quel article pose le principe de territorialité ?"
-  options: ["113-2", "113-6", "121-1"]
-  reponse: "113-2"
-- question: "La nationalité de la victime peut-elle fonder la compétence française ?"
+- question: "Le refus d'agir d'un maire face à un danger peut-il être illégal ?"
   options: ["Oui", "Non"]
   reponse: "Oui"
 
 ## Cours complet
 
-:::fiabilite
-Articles relus sur une version consolidée de 2022 : contrôle 113-8-1 et 113-8-2 dans ton Code à jour.
+### I. La notion de police administrative
+
+La police administrative vise à **prévenir** les troubles à l'ordre public ; elle se distingue de la police judiciaire, qui réprime.
+
+:::definition
+terme: "Police administrative"
+texte: "Pouvoir d'adopter des mesures restrictives des libertés pour prévenir les troubles à l'ordre public."
 :::
 
-### I. La territorialité
-
-#### A. Le principe
-
-La loi pénale française est applicable aux infractions commises sur le territoire de la République, espaces maritime et aérien compris [[art. 113-1 C. pén.]].
-
-:::texte art. 113-2, al. 1 C. pén.
-« La loi pénale française est applicable aux infractions commises sur le territoire de la République. »
+:::comparer
+titre: "Police administrative et police judiciaire"
+colonnes: ["Administrative", "Judiciaire"]
+- critere: "Finalité"
+  valeurs: ["Prévenir un trouble", "Réprimer une infraction déterminée"]
+- critere: "Juge compétent"
+  valeurs: ["Juge administratif", "Juge judiciaire"]
 :::
 
-:::definition Théorie de l'ubiquité
-L'infraction est localisée indifféremment au lieu de l'action ou au lieu du résultat.
+#### A. Les composantes de l'ordre public
+
+:::texte
+ref: "art. L. 2212-2 CGCT"
+citation: "« La police municipale a pour objet d'assurer le bon ordre, la sûreté, la sécurité et la salubrité publiques. »"
 :::
 
-#### B. La localisation
+La jurisprudence a ajouté la moralité publique, sous condition de circonstances locales, puis la dignité de la personne humaine.
 
-La simple connexité ne suffit pas [[Crim. 31 mai 2016, n° 15-85.920]], dans la lignée d'un arrêt de 1981 [[?Crim. 23 avr. 1981]].
-
-:::arret Crim. 22 août 2018, n° 18-80.848
-Des faits commis à l'étranger relèvent du juge français lorsqu'ils sont indivisibles d'une infraction dont il est régulièrement saisi.
-> Apport : l'infraction de rattachement peut relever de la personnalité passive.
+:::arret
+nom: "Morsang-sur-Orge"
+juridiction: "CE, Ass."
+date: "27 octobre 1995"
+portee: "La dignité de la personne humaine est une composante de l'ordre public, même en l'absence de circonstances locales particulières."
+formule: "« le respect de la dignité de la personne humaine est une des composantes de l'ordre public »"
+renvoi: "TD police, zone 4, question 2"
 :::
 
 :::retenir
-- Un fait constitutif en France suffit.
-- Ni double incrimination, ni plainte préalable.
-- Indivisibilité oui, connexité non.
+titre: "Les composantes de l'ordre public"
+- "Sécurité, tranquillité, salubrité publiques"
+- "Moralité publique, sous condition de circonstances locales"
+- "Dignité de la personne humaine"
 :::
 
-## Fiche de révision
+### II. Le contrôle du juge
 
-- etapes:
-    titre: "Raisonnement · dans cet ordre"
-    liste:
-      - q: "Commise sur le territoire ?"
-        ref: "113-1, 113-2"
-      - q: "Réputée commise en France ?"
-        ref: "113-2 al. 2, 113-2-1"
-      - q: "Auteur français ?"
-        ref: "113-6"
-      - q: "Victime française ?"
-        ref: "113-7"
-      - q: "Intérêt supérieur de l'État ?"
-        ref: "113-10"
-- carte:
-    q: "Qu'exige la localisation d'une infraction en France ?"
-    r: "Un seul de ses faits constitutifs commis en France (théorie de l'ubiquité)."
-    ref: "art. 113-2, al. 2"
-- carte:
-    q: "Quel est le critère de l'article 113-2-1 ?"
-    r: "La résidence en France de la victime d'une infraction commise par un réseau de communication électronique."
-    ref: "art. 113-2-1"
-- comparer:
-    titre: "Délits commis à l'étranger"
-    colonnes:
-      - nom: "Active"
-        ref: "113-6"
-        texte: "Auteur français, double incrimination"
-      - nom: "Passive"
-        ref: "113-7"
-        texte: "Victime française, délit puni d'emprisonnement"
-    commun: "113-8 (plainte ou dénonciation) et 113-9 (non bis in idem)."
-- arret:
-    nom: "Crim. 7 nov. 2023, n° 22-87.230"
-    contexte: "Apologie du terrorisme, tweets depuis l'Algérie"
-    probleme: "L'accessibilité depuis la France de propos diffusés de l'étranger suffit-elle à localiser l'infraction en France ?"
-    solution: "Non : il faut un critère de rattachement (langue, contenu visant la France, contexte)."
-    piege: "Rejet par substitution de motifs : la Cour approuve la condamnation, pas le motif de la cour d'appel."
+:::arret
+nom: "Benjamin"
+juridiction: "CE"
+date: "19 mai 1933"
+portee: "La mesure de police doit être la moins attentatoire possible : avant d'interdire, l'autorité vérifie si d'autres mesures suffisent."
+formule: "« il doit concilier l'exercice de ses pouvoirs avec le respect de la liberté de réunion »"
+:::
 
-## Flashcards
+:::etapes
+titre: "Contrôler une mesure de police"
+- "La mesure poursuit-elle un but d'ordre public ?"
+- "La menace est-elle réelle ?"
+- "La mesure est-elle nécessaire, adaptée et proportionnée ?"
+:::
 
-- q: "Quel article pose le principe de territorialité de la loi pénale ?"
-  r: "L'article 113-2, alinéa 1er, du Code pénal."
-- q: "Quelles conditions pour poursuivre en France un délit commis à l'étranger par un Français ?"
-  r: "Double incrimination (113-6), requête du ministère public après plainte ou dénonciation (113-8), absence de jugement définitif étranger (113-9)."
+## Questions
 
-## Quiz
-
-- question: "La personnalité passive s'applique aux contraventions :"
-  options: ["Jamais", "Toujours", "Si double incrimination"]
-  reponse: "Jamais"
-  explication: "Art. 113-7 : crimes et délits punis d'emprisonnement seulement."
+- sur: "Police administrative"
+  q: "Quel critère distingue la police administrative de la police judiciaire ?"
+  r: "La finalité : prévenir un trouble (administrative) ou réprimer une infraction déterminée (judiciaire)."
+- sur: "Police administrative et police judiciaire"
+  q: "Une opération de surveillance destinée à arrêter l'auteur d'un vol déjà commis relève de quelle police ?"
+  options: ["Administrative", "Judiciaire"]
+  reponse: "Judiciaire"
+  explication: "Elle vise une infraction déterminée : finalité répressive."
+- sur: "art. L. 2212-2 CGCT"
+  q: "Quelles sont les composantes traditionnelles de l'ordre public selon le CGCT ?"
+  r: "Le bon ordre, la sûreté, la sécurité et la salubrité publiques."
+- sur: "Morsang-sur-Orge"
+  q: "Pourquoi la dignité humaine échappe-t-elle à l'exigence de circonstances locales ?"
+  r: "Parce qu'elle tient à la personne et non au contexte : son atteinte trouble l'ordre public partout."
+- sur: "Les composantes de l'ordre public"
+  q: "Quelle composante de l'ordre public exige des circonstances locales ?"
+  options: ["La dignité humaine", "La moralité publique", "La salubrité"]
+  reponse: "La moralité publique"
+- sur: "Benjamin"
+  q: "Un maire interdit une conférence par crainte de troubles qu'un service d'ordre aurait suffi à contenir. Que décide le juge ?"
+  r: "L'interdiction est illégale : elle n'est pas nécessaire, une mesure moins attentatoire suffisait."
+- sur: "Contrôler une mesure de police"
+  q: "Quelle est la dernière étape du contrôle d'une mesure de police ?"
+  r: "Vérifier que la mesure est nécessaire, adaptée et proportionnée."
+- sur: ["Benjamin", "Morsang-sur-Orge"]
+  q: "Ces deux arrêts relèvent-ils du même type de contrôle ?"
+  r: "Non : Benjamin porte sur la proportionnalité de la mesure, Morsang-sur-Orge sur la définition des buts d'ordre public."
 ```
