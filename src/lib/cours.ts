@@ -10,6 +10,10 @@
  * T16-05 et T16-07). Pas de flou CSS : un lecteur d'écran lirait le texte
  * « caché », et un bloc flou n'est pas une commande (T11).
  *
+ * Après la réponse, la personne dit elle-même si elle l'avait sue (« Su » /
+ * « Pas su ») : c'est ce jugement, bloc par bloc, que le planificateur
+ * enregistre. Le choix reste modifiable jusqu'à l'enregistrement du test.
+ *
  * Tout le HTML inséré vient des champs rendus par le build (même confiance
  * que le reste du contenu déchiffré) ; les libellés ajoutés ici sont du texte.
  */
@@ -22,6 +26,10 @@ export interface OptionsCours {
   tester: boolean;
   /** Appelé à chaque réponse affichée : nombre affiché, nombre total. */
   onrevele?: (affiches: number, total: number) => void;
+  /** Appelé à chaque jugement « Su » / « Pas su » : jugements, nombre de blocs à juger. */
+  onjuge?: (jugements: ReadonlyMap<string, boolean>, total: number) => void;
+  /** Ne montrer que ces blocs (rappel du jour) ; absent : tous. */
+  filtre?: ReadonlySet<string>;
 }
 
 const LIBELLES: Record<Bloc['type'], string> = {
@@ -43,6 +51,17 @@ function el<K extends keyof HTMLElementTagNameMap>(
   if (classe) e.className = classe;
   if (html !== undefined) e.innerHTML = html;
   return e;
+}
+
+/** Nom lisible d'un bloc (« Arrêt Blanco », « Définition : service public »…), en texte brut. */
+export function nomBloc(bloc: Bloc): string {
+  const c = bloc.champs;
+  const brut = (v: string | string[] | undefined) => {
+    const html = Array.isArray(v) ? v.join(', ') : (v ?? '');
+    return new DOMParser().parseFromString(html, 'text/html').body.textContent?.trim() ?? '';
+  };
+  const nom = bloc.nom ?? (brut(c.nom) || brut(c.terme) || brut(c.titre) || brut(c.ref));
+  return nom ? `${LIBELLES[bloc.type]} · ${nom}` : LIBELLES[bloc.type];
 }
 
 const texte = (v: string | string[] | undefined) => (Array.isArray(v) ? v.join(', ') : (v ?? ''));
@@ -149,6 +168,20 @@ function construireBloc(bloc: Bloc): { racine: HTMLElement; reponse: HTMLElement
   return { racine, reponse };
 }
 
+/** Un bloc rendu en entier, réponse comprise (correction d'une restitution). */
+export function rendreBloc(bloc: Bloc): HTMLElement {
+  return construireBloc(bloc).racine;
+}
+
+const CLASSE_JUGER =
+  'min-h-11 flex-1 rounded-lg border px-4 text-sm font-semibold transition disabled:cursor-default';
+const CLASSE_JUGER_NEUTRE =
+  'border-slate-300 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800';
+const CLASSE_JUGER_SU =
+  'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-500 dark:bg-emerald-600';
+const CLASSE_JUGER_PAS_SU =
+  'border-slate-700 bg-slate-700 text-white dark:border-slate-300 dark:bg-slate-200 dark:text-slate-900';
+
 /**
  * Vue Essentiel : on garde les titres (h3, h4) pour situer les blocs, mais
  * seulement ceux qui ont au moins un bloc essentiel dans leur portée.
@@ -161,7 +194,10 @@ function titresDe(html: string): HTMLElement[] {
 export function rendreCours(conteneur: HTMLElement, segments: SegmentCours[], options: OptionsCours) {
   conteneur.replaceChildren();
   const reponses: HTMLElement[] = [];
+  const testes: string[] = [];
+  const jugements = new Map<string, boolean>();
   let affiches = 0;
+  let verrouille = false;
 
   type Element = { noeud: HTMLElement; niveau: number | null; essentiel: boolean };
   const elements: Element[] = [];
@@ -182,6 +218,7 @@ export function rendreCours(conteneur: HTMLElement, segments: SegmentCours[], op
     }
     const { bloc } = segment;
     if (options.vue === 'essentiel' && !bloc.essentiel) continue;
+    if (options.filtre && !options.filtre.has(bloc.id)) continue;
     const { racine, reponse } = construireBloc(bloc);
 
     if (options.tester && bloc.essentiel && reponse) {
@@ -199,9 +236,36 @@ export function rendreCours(conteneur: HTMLElement, segments: SegmentCours[], op
         options.onrevele?.(affiches, reponses.length);
         reponse.setAttribute('tabindex', '-1');
         reponse.focus({ preventScroll: true });
+        racine.appendChild(juger);
       });
       racine.insertBefore(bouton, reponse);
       reponses.push(reponse);
+      testes.push(bloc.id);
+
+      // « Pas su » d'abord, « Su » ensuite, comme sur la maquette validée ; le
+      // choix est dit en toutes lettres (aria-pressed et libellé), pas par la
+      // seule couleur.
+      const juger = el('div', 'bloc-juger mt-3 flex gap-2');
+      juger.setAttribute('role', 'group');
+      juger.setAttribute('aria-label', 'L’avais-tu su ?');
+      const boutons = ([false, true] as const).map((su) => {
+        const b = el('button', `${CLASSE_JUGER} ${CLASSE_JUGER_NEUTRE}`, su ? 'Su' : 'Pas su');
+        b.type = 'button';
+        b.setAttribute('aria-pressed', 'false');
+        b.addEventListener('click', () => {
+          if (verrouille) return;
+          jugements.set(bloc.id, su);
+          for (const [k, autre] of boutons.entries()) {
+            const choisi = (k === 1) === su;
+            autre.setAttribute('aria-pressed', String(choisi));
+            autre.className = `${CLASSE_JUGER} ${choisi ? (su ? CLASSE_JUGER_SU : CLASSE_JUGER_PAS_SU) : CLASSE_JUGER_NEUTRE}`;
+            autre.textContent = `${choisi ? '✓ ' : ''}${k === 1 ? 'Su' : 'Pas su'}`;
+          }
+          options.onjuge?.(jugements, testes.length);
+        });
+        return b;
+      });
+      juger.append(...boutons);
     }
     elements.push({ noeud: racine, niveau: null, essentiel: bloc.essentiel });
   }
@@ -219,7 +283,19 @@ export function rendreCours(conteneur: HTMLElement, segments: SegmentCours[], op
   elements.forEach((e, i) => garder[i] && conteneur.appendChild(e.noeud));
 
   options.onrevele?.(0, reponses.length);
+  options.onjuge?.(jugements, testes.length);
   return {
+    /** Les jugements donnés, dans l'ordre du cours. */
+    resultats(): { blocId: string; su: boolean }[] {
+      return testes.filter((id) => jugements.has(id)).map((id) => ({ blocId: id, su: jugements.get(id)! }));
+    },
+    /** Fige les jugements (le test est enregistré). */
+    verrouiller() {
+      verrouille = true;
+      for (const b of conteneur.querySelectorAll<HTMLButtonElement>('.bloc-juger button')) b.disabled = true;
+    },
+    /** Identifiants des blocs à juger. */
+    testes,
     /** Affiche toutes les réponses d'un coup. */
     toutAfficher() {
       for (const bouton of conteneur.querySelectorAll<HTMLButtonElement>('.bloc-reveler')) bouton.click();

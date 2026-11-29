@@ -44,7 +44,13 @@ import Base from '../layouts/Base.astro';
     </section>
 
     <!-- Vue du cours : complet ou essentiel, et mode « Me tester » -->
-    <div class="sticky top-[57px] z-30 -mx-4 mb-5 border-b border-slate-200 bg-slate-50/95 px-4 py-2 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
+    <!-- Rappel du jour : seuls les blocs dus sont affichés. -->
+    <p id="rappel-bandeau" class="mb-3 hidden rounded-lg bg-indigo-50 px-3 py-2 text-sm text-indigo-950 dark:bg-indigo-950/50 dark:text-indigo-100">
+      <span id="rappel-texte"></span>
+      <a id="rappel-tout" href="#" class="ml-1 inline-flex min-h-10 items-center font-medium text-indigo-700 underline dark:text-indigo-300">Voir toute la fiche</a>
+    </p>
+
+    <div id="barre-cours" class="sticky top-[57px] z-30 -mx-4 mb-5 border-b border-slate-200 bg-slate-50/95 px-4 py-2 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
       <div class="flex flex-wrap items-center gap-2">
         <div class="inline-flex rounded-lg border border-slate-300 p-0.5 dark:border-slate-700" role="group" aria-label="Vue du cours">
           <button id="vue-complet" type="button" class="min-h-10 rounded-md px-3 text-sm font-medium">Cours complet</button>
@@ -59,6 +65,11 @@ import Base from '../layouts/Base.astro';
         <p id="compteur-test" class="hidden text-sm text-slate-600 dark:text-slate-400" aria-live="polite"></p>
         <button id="tout-afficher" type="button" class="hidden min-h-10 rounded-lg px-2 text-sm font-medium text-indigo-700 hover:underline dark:text-indigo-300">Tout afficher</button>
         <div class="ml-auto flex flex-wrap items-center gap-2">
+          <button
+            id="bouton-restituer"
+            type="button"
+            class="min-h-10 rounded-lg border border-slate-300 px-3 text-sm font-medium transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+          >Tout restituer</button>
           <button id="bouton-flashcards" class="hidden min-h-10 rounded-lg bg-slate-900 px-3 text-sm font-medium text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200">
             Questions (<span id="nb-cartes">0</span>)
           </button>
@@ -84,10 +95,58 @@ import Base from '../layouts/Base.astro';
       <div class="min-w-0 flex-1">
         <!-- Prétest : rempli par src/lib/pretest.ts, avant la première lecture. -->
         <div id="pretest" class="mb-6 hidden"></div>
+        <!-- Restitution libre : remplie par src/lib/restitution.ts, cours masqué. -->
+        <div id="restitution" class="mb-6 hidden"></div>
         <div class="cours-v2">
           <div id="contenu"></div>
         </div>
         <p id="section-vide" class="hidden rounded-xl bg-slate-100 px-4 py-6 text-center text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400"></p>
+
+        <!-- Bandeau de fin du mode « Me tester » -->
+        <section
+          id="bilan-test"
+          class="cours-v2 mt-6 hidden rounded-xl border border-slate-200 bg-white px-4 py-4 dark:border-slate-800 dark:bg-slate-900"
+          aria-live="polite"
+        >
+          <p id="bilan-titre" class="font-semibold text-slate-900 dark:text-white"></p>
+          <p id="bilan-detail" class="mt-1 hidden text-sm text-slate-600 dark:text-slate-300"></p>
+          <p id="bilan-oublis" class="mt-2 hidden text-sm text-slate-700 dark:text-slate-200"></p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button
+              id="bilan-enregistrer"
+              type="button"
+              class="hidden min-h-11 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white transition hover:bg-slate-700 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+            >Enregistrer ce test</button>
+            <button
+              id="bilan-recommencer"
+              type="button"
+              class="hidden min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-medium transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+            >Recommencer le test</button>
+          </div>
+        </section>
+
+        <!-- Découverte : après la lecture, la restitution -->
+        <section
+          id="decouverte-suite"
+          class="cours-v2 mt-8 hidden rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 py-4 dark:border-indigo-900 dark:bg-indigo-950/30"
+        >
+          <p class="font-semibold text-slate-900 dark:text-white">Tu as lu le cours ?</p>
+          <p id="decouverte-texte" class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            Dernière étape de la découverte : écris de mémoire tout ce que tu en retiens, puis corrige-toi bloc par bloc.
+          </p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button
+              id="decouverte-restituer"
+              type="button"
+              class="min-h-11 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+            >Restituer maintenant</button>
+            <button
+              id="decouverte-terminer"
+              type="button"
+              class="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-medium transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+            >Terminer sans restituer</button>
+          </div>
+        </section>
 
         <!-- Navigation fiche précédente / suivante -->
         <div class="mt-10 flex justify-between gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
@@ -108,11 +167,30 @@ import Base from '../layouts/Base.astro';
   import { activerGlossaire } from '../lib/glossaire';
   import { installerLecteurPodcast } from '../lib/podcast';
   import { lien, notifier, parametreUrl } from '../lib/ui';
-  import { rendreCours, type VueCours } from '../lib/cours';
+  import { nomBloc, rendreCours, type VueCours } from '../lib/cours';
+  import { blocsEssentiels, formaterJour, ouvrirRestitution } from '../lib/restitution';
+  import { enregistrerTestFiche, marquerDecouverte } from '../lib/planificateur';
+  import { definirActivite } from '../lib/temps';
 
   let fiche: Fiche;
   let vue: VueCours = 'complet';
   let tester = false;
+  /** Rendu courant du cours (jugements « Su » / « Pas su »). */
+  let rendu: ReturnType<typeof rendreCours> | null = null;
+  /** Rappel du jour : seuls ces blocs sont montrés (paramètre « blocs »). */
+  let filtre: Set<string> | null = null;
+  /**
+   * Faux tant que la vue vient de l'adresse (mode=…, blocs=…) : un lien du
+   * planificateur ne doit pas changer la vue que la personne s'est choisie.
+   * Redevient vrai dès qu'elle touche elle-même aux commandes.
+   */
+  let memoriserVue = true;
+  let testEnregistre = false;
+  let pretestOuvert = false;
+  let restitutionOuverte = false;
+  /** Mode découverte (mode=decouvrir) et découverte déjà inscrite. */
+  let decouverte = false;
+  let decouverteInscrite = false;
 
   const CLASSES_ACTIF = 'bg-slate-900 text-white dark:bg-white dark:text-slate-900';
   const CLASSES_INACTIF = 'text-slate-600 dark:text-slate-300';
@@ -147,6 +225,126 @@ import Base from '../layouts/Base.astro';
     }`;
   }
 
+  /** Activité mesurée, déduite de ce qui est à l'écran. */
+  function majActivite() {
+    if (!fiche) return;
+    definirActivite(
+      { ficheId: fiche.id, matiere: fiche.matiere },
+      restitutionOuverte ? 'restitution' : pretestOuvert ? 'pretest' : tester ? 'tester' : vue === 'essentiel' ? 'essentiel' : 'lecture',
+    );
+  }
+
+  /** Bandeau de fin du test : progression, puis score et enregistrement. */
+  function majBilan(jugements: ReadonlyMap<string, boolean>, total: number) {
+    const zone = document.getElementById('bilan-test')!;
+    zone.classList.toggle('hidden', !tester || !total);
+    if (!tester || !total || testEnregistre) return;
+    const sus = [...jugements.values()].filter(Boolean).length;
+    const fini = jugements.size >= total;
+    document.getElementById('bilan-titre')!.textContent = fini
+      ? `${sus} / ${total} ${total > 1 ? 'blocs sus' : 'bloc su'}`
+      : `Blocs jugés : ${jugements.size} / ${total}`;
+    const detail = document.getElementById('bilan-detail')!;
+    detail.textContent = fini
+      ? 'Tu peux encore changer un jugement avant d’enregistrer.'
+      : 'Affiche chaque réponse, puis dis si tu l’avais sue.';
+    detail.classList.remove('hidden');
+    document.getElementById('bilan-oublis')!.classList.add('hidden');
+    document.getElementById('bilan-recommencer')!.classList.add('hidden');
+    document.getElementById('bilan-enregistrer')!.classList.toggle('hidden', !fini);
+  }
+
+  async function enregistrerTest() {
+    if (!rendu || testEnregistre) return;
+    const bouton = document.getElementById('bilan-enregistrer') as HTMLButtonElement;
+    const resultats = rendu.resultats();
+    bouton.disabled = true;
+    try {
+      const retour = await enregistrerTestFiche({ ficheId: fiche.id, matiere: fiche.matiere }, resultats, 'tester');
+      testEnregistre = true;
+      rendu.verrouiller();
+      const pourcent = Math.round((retour.sus / Math.max(1, retour.total)) * 100);
+      document.getElementById('bilan-titre')!.textContent = `${retour.sus} / ${retour.total} blocs sus (${pourcent} %)`;
+      document.getElementById('bilan-detail')!.textContent =
+        `${retour.regle} Prochain rappel : ${formaterJour(retour.prochainRappel)}.`;
+      const ratees = resultats.filter((r) => !r.su);
+      const oublis = document.getElementById('bilan-oublis')!;
+      if (ratees.length) {
+        const noms = ratees.map((r) => {
+          const segment = fiche.cours.find((c) => c.type === 'bloc' && c.bloc.id === r.blocId);
+          return segment?.type === 'bloc' ? nomBloc(segment.bloc) : r.blocId;
+        });
+        oublis.textContent = `Noté dans le journal des oublis : ${noms.join(' ; ')}. Ces blocs reviendront plus tôt.`;
+        oublis.classList.remove('hidden');
+      }
+      bouton.classList.add('hidden');
+      document.getElementById('bilan-recommencer')!.classList.remove('hidden');
+    } catch (erreur) {
+      notifier(`Test non enregistré : ${(erreur as Error).message}`);
+    } finally {
+      bouton.disabled = false;
+    }
+  }
+
+  /** Masque ou rend le cours et ses commandes (pendant la restitution). */
+  function masquerCours(masquer: boolean) {
+    for (const id of ['contenu', 'barre-cours', 'section-vide', 'bilan-test', 'rappel-bandeau']) {
+      const element = document.getElementById(id)!;
+      if (masquer) {
+        element.dataset.avantMasque = element.classList.contains('hidden') ? '1' : '0';
+        element.classList.add('hidden');
+      } else if (element.dataset.avantMasque !== undefined) {
+        element.classList.toggle('hidden', element.dataset.avantMasque === '1');
+        delete element.dataset.avantMasque;
+      }
+    }
+    document.getElementById('sommaire')!.parentElement!.classList.toggle('invisible', masquer);
+  }
+
+  /** Inscrit la découverte (mode=decouvrir), une seule fois. */
+  async function inscrireDecouverte() {
+    if (!decouverte || decouverteInscrite) return;
+    decouverteInscrite = true;
+    try {
+      await marquerDecouverte({
+        ficheId: fiche.id,
+        titre: fiche.titre,
+        matiere: fiche.matiere,
+        blocIds: blocsEssentiels(fiche.cours).map((b) => b.id),
+      });
+    } catch (erreur) {
+      decouverteInscrite = false;
+      throw erreur;
+    }
+    document.getElementById('decouverte-suite')!.classList.add('hidden');
+  }
+
+  function restituer() {
+    // Pendant le prétest, le cours est déjà masqué par le prétest lui-même.
+    if (restitutionOuverte || pretestOuvert) return;
+    restitutionOuverte = true;
+    const suite = document.getElementById('decouverte-suite')!;
+    const suiteVisible = !suite.classList.contains('hidden');
+    suite.classList.add('hidden');
+    masquerCours(true);
+    majActivite();
+    const hote = document.getElementById('restitution')!;
+    ouvrirRestitution({
+      fiche,
+      hote,
+      avantEnregistrement: inscrireDecouverte,
+      onfermer: () => {
+        restitutionOuverte = false;
+        hote.replaceChildren();
+        hote.classList.add('hidden');
+        masquerCours(false);
+        if (suiteVisible && !decouverteInscrite) suite.classList.remove('hidden');
+        majActivite();
+        document.getElementById('titre')!.scrollIntoView({ block: 'start' });
+      },
+    });
+  }
+
   async function afficherSection() {
     const conteneur = document.getElementById('contenu')!;
     const vide = document.getElementById('section-vide')!;
@@ -160,16 +358,33 @@ import Base from '../layouts/Base.astro';
       return;
     }
     vide.classList.add('hidden');
-    const rendu = rendreCours(conteneur, fiche.cours, {
+    testEnregistre = false;
+    let affichees = 0;
+    let jugees = 0;
+    let total = 0;
+    const majCompteur = () => {
+      compteur.textContent = `Réponses affichées : ${affichees} / ${total} · jugées : ${jugees}`;
+    };
+    const courant = rendreCours(conteneur, fiche.cours, {
       vue,
       tester,
-      onrevele: (affiches, total) => {
-        compteur.textContent = `Réponses affichées : ${affiches} / ${total}`;
-        toutAfficher.classList.toggle('hidden', !tester || affiches >= total);
+      filtre: filtre ?? undefined,
+      onrevele: (affiches, nb) => {
+        affichees = affiches;
+        total = nb;
+        majCompteur();
+        toutAfficher.classList.toggle('hidden', !tester || affiches >= nb);
+      },
+      onjuge: (jugements, nb) => {
+        jugees = jugements.size;
+        majCompteur();
+        majBilan(jugements, nb);
       },
     });
+    rendu = courant;
     compteur.classList.toggle('hidden', !tester);
-    toutAfficher.onclick = () => rendu.toutAfficher();
+    toutAfficher.onclick = () => courant.toutAfficher();
+    majActivite();
     if (vue === 'essentiel' && !conteneur.childElementCount) {
       vide.textContent = 'Ce cours ne contient aucun bloc à apprendre par cœur.';
       vide.classList.remove('hidden');
@@ -191,8 +406,10 @@ import Base from '../layouts/Base.astro';
         sommaire.appendChild(a);
       }
     }
-    memoriser('revinsp.vue-cours', vue);
-    memoriser('revinsp.tester', tester ? '1' : '0');
+    if (memoriserVue) {
+      memoriser('revinsp.vue-cours', vue);
+      memoriser('revinsp.tester', tester ? '1' : '0');
+    }
   }
 
   async function marquerLue() {
@@ -290,10 +507,50 @@ import Base from '../layouts/Base.astro';
     });
     document.getElementById('bouton-lu')!.addEventListener('click', () => void marquerLue());
 
-    // Vue du cours et mode « Me tester », mémorisés d'une fiche à l'autre.
+    // Vue du cours et mode « Me tester », mémorisés d'une fiche à l'autre —
+    // sauf quand l'adresse l'impose (liens du planificateur).
     vue = relire('revinsp.vue-cours') === 'essentiel' ? 'essentiel' : 'complet';
     tester = relire('revinsp.tester') === '1';
+    const mode = parametreUrl('mode');
+    const demandes = (parametreUrl('blocs') ?? '')
+      .split(',')
+      .map((b) => b.trim())
+      .filter(Boolean);
+    if (mode === 'tester' || demandes.length) {
+      vue = 'essentiel';
+      tester = true;
+      memoriserVue = false;
+    } else if (mode === 'decouvrir') {
+      vue = 'complet';
+      tester = false;
+      memoriserVue = false;
+      decouverte = true;
+    }
+    if (demandes.length) {
+      const connus = new Set(blocsEssentiels(fiche.cours).map((b) => b.id));
+      const retenus = demandes.filter((b) => connus.has(b));
+      const lienTout = document.getElementById('rappel-tout')!;
+      lienTout.setAttribute('href', `${lien('/fiche/')}?id=${encodeURIComponent(fiche.id)}`);
+      if (retenus.length) {
+        filtre = new Set(retenus);
+        document.getElementById('rappel-texte')!.textContent =
+          `Rappel : ${retenus.length} ${retenus.length > 1 ? 'blocs dus' : 'bloc dû'}.`;
+      } else {
+        // La fiche a été remaniée depuis le calcul du rappel : ses blocs ont
+        // changé d'identifiant. Mieux vaut tout tester que ne rien montrer.
+        document.getElementById('rappel-texte')!.textContent =
+          'Les blocs de ce rappel ont changé depuis : voici tous les blocs essentiels.';
+        lienTout.classList.add('hidden');
+      }
+      document.getElementById('rappel-bandeau')!.classList.remove('hidden');
+    }
     const changer = async (maj: () => void) => {
+      memoriserVue = true;
+      // Changer de vue fait sortir du rappel : on revient à la fiche entière.
+      if (filtre) {
+        filtre = null;
+        document.getElementById('rappel-bandeau')!.classList.add('hidden');
+      }
       maj();
       majCommandes();
       await afficherSection();
@@ -301,6 +558,18 @@ import Base from '../layouts/Base.astro';
     document.getElementById('vue-complet')!.addEventListener('click', () => changer(() => (vue = 'complet')));
     document.getElementById('vue-essentiel')!.addEventListener('click', () => changer(() => (vue = 'essentiel')));
     document.getElementById('bouton-tester')!.addEventListener('click', () => changer(() => (tester = !tester)));
+    document.getElementById('bilan-enregistrer')!.addEventListener('click', () => void enregistrerTest());
+    document.getElementById('bilan-recommencer')!.addEventListener('click', () => void afficherSection());
+    document.getElementById('bouton-restituer')!.addEventListener('click', restituer);
+    document.getElementById('decouverte-restituer')!.addEventListener('click', restituer);
+    document.getElementById('decouverte-terminer')!.addEventListener('click', async () => {
+      try {
+        await inscrireDecouverte();
+        notifier('Découverte enregistrée.', 'succes');
+      } catch (erreur) {
+        notifier(`Découverte non enregistrée : ${(erreur as Error).message}`);
+      }
+    });
     majCommandes();
     await afficherSection();
 
@@ -328,14 +597,25 @@ import Base from '../layouts/Base.astro';
     // Prétest : avant la première lecture, et une seule fois. Le cours est masqué
     // le temps des questions — le laisser visible derrière viderait l'exercice
     // de son sens, puisqu'il suffirait de lire la réponse.
-    if (await aProposer(fiche)) {
+    // Pas de prétest pour un test ou un rappel : on ne teste qu'une fiche déjà vue.
+    if (!tester && (await aProposer(fiche))) {
       const zoneContenu = document.getElementById('contenu')!;
       const zoneSommaire = document.getElementById('sommaire')!.parentElement!;
       zoneContenu.classList.add('hidden');
       zoneSommaire.classList.add('invisible');
+      pretestOuvert = true;
+      majActivite();
       await montrerPretest(fiche, document.getElementById('pretest')!);
+      pretestOuvert = false;
+      majActivite();
       zoneContenu.classList.remove('hidden');
       zoneSommaire.classList.remove('invisible');
+    }
+
+    // Découverte : prétest (ci-dessus), cours complet, puis la restitution,
+    // proposée au bas du cours.
+    if (decouverte && fiche.cours?.length) {
+      document.getElementById('decouverte-suite')!.classList.remove('hidden');
     }
   }
 
