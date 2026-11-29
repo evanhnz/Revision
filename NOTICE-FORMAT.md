@@ -25,7 +25,7 @@ tags: ["ordre public", "proportionnalité"]
 ```
 
 - `titre` : obligatoire.
-- `chemin` : obligatoire. De la matière à la sous-catégorie la plus précise. Le **premier élément est la matière** : il fixe la couleur de la fiche. Reprends **exactement** les noms de catégories existants indiqués plus bas.
+- `chemin` : obligatoire. De la matière à la sous-catégorie la plus précise. Le **premier élément est la matière**. Reprends **exactement** les noms de catégories existants indiqués plus bas.
 - `contexte` : facultatif. Ligne courte affichée au-dessus du titre (niveau, séance).
 - `ordre`, `tags` : facultatifs.
 
