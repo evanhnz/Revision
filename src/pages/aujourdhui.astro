@@ -1,0 +1,241 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base titre="Aujourd'hui" actif="aujourdhui">
+  <div id="chargement" class="py-20 text-center text-slate-400">Préparation de ta journée…</div>
+
+  <div id="page" class="mx-auto hidden max-w-3xl">
+    <nav class="mb-3 text-sm text-slate-500 dark:text-slate-400">
+      <a id="retour" href="#" class="inline-flex min-h-10 items-center hover:underline">← Mes objectifs</a>
+    </nav>
+
+    <header class="mb-5">
+      <p id="date" class="etiquette text-slate-500 dark:text-slate-400"></p>
+      <h1 class="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">Aujourd'hui</h1>
+      <p id="objectifs-noms" class="mt-1 text-sm text-slate-600 dark:text-slate-400"></p>
+    </header>
+
+    <!-- Aucun objectif actif -->
+    <section id="vide" class="hidden rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      <h2 class="text-lg font-bold text-slate-900 dark:text-white">Aucun objectif : crée-en un</h2>
+      <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        Choisis une échéance, les fiches à réviser et un rythme : chaque jour, cette page te dira quoi découvrir et quoi te tester.
+      </p>
+      <a id="lien-creer" href="#" class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 dark:bg-indigo-500 dark:text-slate-950 dark:hover:bg-indigo-400">Créer un objectif</a>
+    </section>
+
+    <div id="programme" class="hidden">
+      <!-- Fin de séance visible : ce qui est fait sur ce qui était prévu -->
+      <div class="mb-6 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div id="barre-jour" role="progressbar" aria-label="Fiches terminées aujourd'hui" aria-valuemin="0" class="h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+          <div id="barre-jour-remplie" class="h-full bg-indigo-600 transition-[width] duration-200 dark:bg-indigo-400" style="width:0%"></div>
+        </div>
+        <p id="compteur" class="mt-2 text-sm font-medium tabular-nums text-slate-800 dark:text-slate-200"></p>
+        <p id="fini" class="mt-1 hidden text-sm text-emerald-800 dark:text-emerald-300">Tout ce qui était prévu aujourd'hui est fait.</p>
+      </div>
+
+      <p id="rien" class="mb-6 hidden rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+        Rien de prévu aujourd'hui pour tes objectifs. Les prochains rappels arrivent dans les jours qui viennent.
+      </p>
+
+      <section id="section-tester" class="mb-6 hidden" aria-labelledby="titre-tester">
+        <h2 id="titre-tester" class="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-base font-bold text-slate-900 dark:text-white">
+          <span id="titre-tester-texte">À me tester</span>
+          <span class="text-sm font-normal text-slate-500 dark:text-slate-400">½ fiche chacune</span>
+        </h2>
+        <ul id="liste-tester" class="space-y-3"></ul>
+        <a id="lien-entrainement" href="#" class="mt-3 hidden min-h-11 items-center text-sm font-medium text-indigo-700 underline-offset-2 hover:underline dark:text-indigo-300">S'entraîner sur ces fiches (exercices variés)</a>
+      </section>
+
+      <section id="section-decouvrir" class="mb-6 hidden" aria-labelledby="titre-decouvrir">
+        <h2 id="titre-decouvrir" class="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-base font-bold text-slate-900 dark:text-white">
+          <span id="titre-decouvrir-texte">À découvrir</span>
+          <span class="text-sm font-normal text-slate-500 dark:text-slate-400">1 fiche chacune</span>
+        </h2>
+        <ul id="liste-decouvrir" class="space-y-3"></ul>
+      </section>
+    </div>
+
+    <section id="section-flashcards" class="mb-6 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900" aria-labelledby="titre-flashcards">
+      <h2 id="titre-flashcards" class="text-base font-bold text-slate-900 dark:text-white">Flashcards dues</h2>
+      <p id="flashcards-detail" class="mt-1 text-sm text-slate-600 dark:text-slate-400"></p>
+      <a id="lien-flashcards" href="#" class="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 transition hover:border-indigo-400 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-indigo-300">Réviser les cartes</a>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { auDeverrouillage } from '../lib/chargement';
+  import { construireVue } from '../lib/agregats';
+  import { jourISO, tousLesObjectifs } from '../lib/db';
+  import { journee, type ElementDuJour } from '../lib/planificateur';
+  import {
+    CLASSES,
+    capitaliser,
+    chargerDonneesPlanif,
+    dateLongue,
+    fiches,
+    nombre,
+    trierParEcheance,
+    urlDecouvrir,
+    urlEntrainement,
+    urlFiche,
+    urlTester,
+  } from '../lib/objectifs-ui';
+  import { echapper, lien, pluriel } from '../lib/ui';
+
+  const $ = (id: string) => document.getElementById(id)!;
+
+  /*
+    Ce qui a été fait aujourd'hui. Une fiche testée ou découverte sort de la
+    journée calculée (ses blocs ne sont plus dus) : pour afficher « 2 / 5
+    terminées », on garde donc la liste du matin et l'on compte ce qui en a
+    disparu. Simple confort d'affichage, propre à cet appareil : si le
+    stockage local est indisponible, le compteur repart de la liste du moment.
+  */
+  const CLE = 'revinsp.aujourdhui';
+  interface Prevu {
+    jour: string;
+    elements: ElementDuJour[];
+  }
+
+  function lirePrevu(jour: string): Prevu {
+    try {
+      const brut = JSON.parse(localStorage.getItem(CLE) ?? 'null') as Prevu | null;
+      if (brut?.jour === jour && Array.isArray(brut.elements)) return brut;
+    } catch {
+      /* stockage indisponible ou illisible */
+    }
+    return { jour, elements: [] };
+  }
+
+  function ecrirePrevu(prevu: Prevu) {
+    try {
+      localStorage.setItem(CLE, JSON.stringify(prevu));
+    } catch {
+      /* navigation privée : sans conséquence */
+    }
+  }
+
+  const cle = (e: ElementDuJour) => `${e.action}|${e.ficheId}`;
+
+  function elementHtml(e: ElementDuJour, termine: boolean): string {
+    const tester = e.action === 'tester';
+    const action = termine
+      ? `<span class="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-emerald-50 px-3 text-sm font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Terminée</span>`
+      : `<a href="${tester ? urlTester(e.ficheId, e.blocsDus) : urlDecouvrir(e.ficheId)}" class="${tester ? CLASSES.boutonPrimaire : CLASSES.boutonSecondaire} shrink-0">${tester ? 'Me tester' : 'Découvrir'}</a>`;
+    const detail = tester
+      ? `${pluriel(e.blocsDus.length, 'bloc à retrouver', 'blocs à retrouver')}`
+      : 'Prétest, cours, restitution';
+    return `
+      <li class="${CLASSES.carte} ${termine ? 'opacity-75' : ''}">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="${CLASSES.etiquette}">${echapper(e.matiere)}${tester ? '' : ' · pas vue'}</p>
+            <h3 class="mt-0.5 font-semibold text-slate-900 dark:text-white">
+              <a href="${urlFiche(e.ficheId)}" class="texte-secable hover:underline">${echapper(e.titre)}</a>
+            </h3>
+            <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">${detail}</p>
+          </div>
+          ${action}
+        </div>
+        <p class="mt-2 text-sm text-slate-700 dark:text-slate-300"><b>Pourquoi aujourd'hui :</b> ${echapper(e.raison)}</p>
+      </li>`;
+  }
+
+  async function peindre() {
+    const aujourdhui = jourISO();
+    const [donnees, objectifs] = await Promise.all([chargerDonneesPlanif(), tousLesObjectifs()]);
+    const actifs = trierParEcheance(objectifs.filter((o) => !o.archive));
+
+    $('date').textContent = capitaliser(dateLongue(aujourdhui, aujourdhui));
+    $('objectifs-noms').textContent = actifs.map((o) => o.nom).join(' · ');
+    $('vide').classList.toggle('hidden', actifs.length > 0);
+    $('programme').classList.toggle('hidden', actifs.length === 0);
+
+    // Flashcards : même décompte que le tableau de bord.
+    const vue = await construireVue();
+    const dues = vue.cartesARevoir;
+    $('titre-flashcards').textContent = `Flashcards dues : ${dues}`;
+    $('flashcards-detail').textContent = dues
+      ? `${pluriel(dues, 'carte', 'cartes')} à revoir. Hors charge du jour.`
+      : 'Aucune carte à revoir aujourd\'hui.';
+    $('lien-flashcards').textContent = dues ? `Réviser ${dues > 1 ? `les ${dues}` : 'la carte'}` : 'Ouvrir les flashcards';
+
+    if (!actifs.length) return;
+
+    const jour = await journee(donnees.fiches, aujourdhui);
+    const actuels = [...jour.aTester, ...jour.aDecouvrir];
+    const presents = new Set(actuels.map(cle));
+
+    // Fusion avec la liste du matin : on ajoute ce qui est nouveau, on garde
+    // ce qui a disparu (c'est ce qui est terminé).
+    // Une fiche retirée d'un objectif entre-temps n'est pas « terminée » : on
+    // l'oublie.
+    const suivies = new Set(actifs.flatMap((o) => o.ficheIds));
+    const prevu = lirePrevu(aujourdhui);
+    const connus = new Map(prevu.elements.filter((e) => suivies.has(e.ficheId)).map((e) => [cle(e), e]));
+    for (const e of actuels) connus.set(cle(e), e);
+    prevu.elements = [...connus.values()];
+    ecrirePrevu(prevu);
+
+    const tous = prevu.elements;
+    const termines = tous.filter((e) => !presents.has(cle(e)));
+    const chargePrevue = tous.reduce((s, e) => s + e.charge, 0);
+    const total = tous.length;
+
+    const barre = $('barre-jour');
+    barre.setAttribute('aria-valuemax', String(total));
+    barre.setAttribute('aria-valuenow', String(termines.length));
+    barre.setAttribute('aria-valuetext', `${termines.length} sur ${total} terminées`);
+    $('barre-jour-remplie').style.width = total ? `${(termines.length / total) * 100}%` : '0%';
+    $('compteur').textContent =
+      `${termines.length} / ${total} ${total > 1 ? 'terminées' : 'terminée'} · charge ${nombre(chargePrevue)} ${chargePrevue >= 2 ? 'fiches' : 'fiche'} sur ${fiches(jour.capacite)} prévues`;
+    $('fini').classList.toggle('hidden', !(total > 0 && termines.length === total));
+    $('rien').classList.toggle('hidden', total > 0);
+
+    // Les rappels d'abord : ce qui s'oublie passe avant ce qui est nouveau.
+    const aTester = tous.filter((e) => e.action === 'tester');
+    const aDecouvrir = tous.filter((e) => e.action === 'decouvrir');
+    const rendre = (liste: ElementDuJour[]) =>
+      [...liste.filter((e) => presents.has(cle(e))), ...liste.filter((e) => !presents.has(cle(e)))]
+        .map((e) => elementHtml(e, !presents.has(cle(e))))
+        .join('');
+
+    $('section-tester').classList.toggle('hidden', !aTester.length);
+    $('titre-tester-texte').textContent = `À me tester · ${pluriel(aTester.length, 'rappel')}`;
+    $('liste-tester').innerHTML = rendre(aTester);
+
+    const restants = jour.aTester;
+    const lienEntrainement = $('lien-entrainement');
+    lienEntrainement.classList.toggle('hidden', !restants.length);
+    lienEntrainement.classList.toggle('inline-flex', restants.length > 0);
+    lienEntrainement.setAttribute(
+      'href',
+      urlEntrainement(
+        restants.map((e) => e.ficheId),
+        restants.flatMap((e) => e.blocsDus),
+      ),
+    );
+
+    $('section-decouvrir').classList.toggle('hidden', !aDecouvrir.length);
+    $('titre-decouvrir-texte').textContent = `À découvrir · ${pluriel(aDecouvrir.length, 'fiche')}`;
+    $('liste-decouvrir').innerHTML = rendre(aDecouvrir);
+  }
+
+  async function initialiser() {
+    $('retour').setAttribute('href', lien('/objectifs/'));
+    $('lien-creer').setAttribute('href', lien('/objectifs/nouveau/'));
+    $('lien-flashcards').setAttribute('href', lien('/flashcards/'));
+    await peindre();
+    $('chargement').classList.add('hidden');
+    $('page').classList.remove('hidden');
+    // Retour depuis une fiche (cache de navigation) : la journée a pu changer.
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) void peindre();
+    });
+  }
+
+  auDeverrouillage(initialiser);
+</script>

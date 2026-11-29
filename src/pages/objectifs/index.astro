@@ -1,0 +1,121 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base titre="Mes objectifs" actif="objectifs">
+  <div id="chargement" class="py-20 text-center text-slate-400">Lecture de tes objectifs…</div>
+
+  <div id="page" class="mx-auto hidden max-w-3xl">
+    <header class="mb-5">
+      <p class="etiquette text-slate-500 dark:text-slate-400">Mes révisions</p>
+      <h1 id="date" class="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white"></h1>
+    </header>
+
+    <!-- Résumé du jour, tous objectifs confondus -->
+    <section aria-labelledby="titre-jour" class="mb-6 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 sm:p-5 dark:border-indigo-900 dark:bg-indigo-950/40">
+      <h2 id="titre-jour" class="text-lg font-bold text-slate-900 dark:text-white">Aujourd'hui</h2>
+      <p id="jour-resume" class="mt-1 text-sm text-slate-700 dark:text-slate-300"></p>
+      <p id="jour-charge" class="text-sm text-slate-600 dark:text-slate-400"></p>
+      <a id="lien-aujourdhui" href="#" class="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 dark:bg-indigo-500 dark:text-slate-950 dark:hover:bg-indigo-400">Commencer</a>
+    </section>
+
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-base font-bold text-slate-900 dark:text-white">Mes objectifs · par échéance</h2>
+      <a id="lien-nouveau" href="#" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 transition hover:border-indigo-400 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-indigo-300">+ Nouvel objectif</a>
+    </div>
+
+    <p id="aucun" class="hidden rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+      Aucun objectif en cours. Crée-en un : une échéance, des fiches, un rythme, et le planning se fait tout seul.
+    </p>
+    <div id="cartes" class="space-y-4"></div>
+
+    <details id="archives" class="mt-8 hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <summary class="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold text-slate-800 dark:text-slate-200">
+        <span id="archives-titre">Objectifs archivés</span>
+      </summary>
+      <ul id="archives-liste" class="divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800"></ul>
+    </details>
+  </div>
+</Base>
+
+<script>
+  import { auDeverrouillage } from '../../lib/chargement';
+  import { jourISO, tousLesObjectifs } from '../../lib/db';
+  import { journee, statutObjectif, type StatutObjectif } from '../../lib/planificateur';
+  import {
+    afficherConfirmations,
+    brancherSolutions,
+    capitaliser,
+    carteObjectifHtml,
+    chargerDonneesPlanif,
+    dateLongue,
+    fiches,
+    nombre,
+    trierParEcheance,
+    urlObjectif,
+    type DonneesPlanif,
+  } from '../../lib/objectifs-ui';
+  import { echapper, lien, pluriel } from '../../lib/ui';
+
+  const $ = (id: string) => document.getElementById(id)!;
+  let statuts = new Map<string, StatutObjectif>();
+  let donnees: DonneesPlanif;
+
+  async function peindre() {
+    const aujourdhui = jourISO();
+    const objectifs = await tousLesObjectifs();
+    const actifs = trierParEcheance(objectifs.filter((o) => !o.archive));
+    const archives = trierParEcheance(objectifs.filter((o) => o.archive)).reverse();
+
+    $('date').textContent = capitaliser(dateLongue(aujourdhui, aujourdhui));
+
+    const [jour, ...liste] = await Promise.all([
+      journee(donnees.fiches, aujourdhui),
+      ...actifs.map((o) => statutObjectif(o, donnees.fiches, aujourdhui)),
+    ]);
+    statuts = new Map(liste.map((s) => [s.objectif.id, s]));
+
+    // Résumé du jour
+    const nbD = jour.aDecouvrir.length;
+    const nbT = jour.aTester.length;
+    $('jour-resume').textContent = actifs.length
+      ? nbD || nbT
+        ? `${nbD} à découvrir · ${nbT} à me tester`
+        : "Rien de prévu aujourd'hui."
+      : 'Aucun objectif : crée-en un pour avoir un programme chaque jour.';
+    $('jour-charge').textContent =
+      actifs.length && (nbD || nbT) ? `Environ ${nombre(jour.charge)} sur ${fiches(jour.capacite)} prévues.` : '';
+    $('lien-aujourdhui').classList.toggle('hidden', !actifs.length);
+
+    $('aucun').classList.toggle('hidden', actifs.length > 0);
+    const cartes = $('cartes');
+    cartes.innerHTML = liste.map((s) => carteObjectifHtml(s, jour, aujourdhui)).join('');
+    afficherConfirmations(cartes);
+
+    $('archives').classList.toggle('hidden', !archives.length);
+    $('archives-titre').textContent = `Objectifs archivés (${archives.length})`;
+    $('archives-liste').innerHTML = archives
+      .map(
+        (o) => `
+        <li>
+          <a href="${urlObjectif(o.id)}" class="flex min-h-11 flex-wrap items-baseline justify-between gap-x-3 px-4 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800">
+            <span class="texte-secable font-medium text-slate-900 dark:text-white">${echapper(o.nom)}</span>
+            <span class="text-slate-500 dark:text-slate-400">échéance ${echapper(dateLongue(o.echeance, aujourdhui))} · ${pluriel(o.ficheIds.length, 'fiche')}</span>
+          </a>
+        </li>`,
+      )
+      .join('');
+  }
+
+  async function initialiser() {
+    $('lien-aujourdhui').setAttribute('href', lien('/aujourdhui/'));
+    $('lien-nouveau').setAttribute('href', lien('/objectifs/nouveau/'));
+    donnees = await chargerDonneesPlanif();
+    brancherSolutions($('cartes'), () => statuts, donnees.parId, peindre);
+    await peindre();
+    $('chargement').classList.add('hidden');
+    $('page').classList.remove('hidden');
+  }
+
+  auDeverrouillage(initialiser);
+</script>

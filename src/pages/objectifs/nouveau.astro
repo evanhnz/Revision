@@ -1,0 +1,388 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base titre="Nouvel objectif" actif="objectifs">
+  <div id="chargement" class="py-20 text-center text-slate-400">Chargement des fiches…</div>
+
+  <div id="page" class="mx-auto hidden max-w-3xl">
+    <nav class="mb-3 text-sm">
+      <a id="retour" href="#" class="inline-flex min-h-10 items-center text-slate-500 hover:underline dark:text-slate-400">← Mes objectifs</a>
+    </nav>
+    <h1 id="titre-page" class="mb-5 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">Nouvel objectif</h1>
+
+    <form id="formulaire" novalidate class="space-y-6">
+      <div class="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div>
+          <label for="nom" class="block text-sm font-semibold text-slate-900 dark:text-white">Nom</label>
+          <input id="nom" type="text" autocomplete="off" placeholder="Partiel de droit des obligations" aria-describedby="nom-erreur"
+            class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+          <p id="nom-erreur" class="mt-1 hidden text-sm text-amber-900 dark:text-amber-300">Donne un nom à l'objectif.</p>
+        </div>
+        <div>
+          <label for="echeance" class="block text-sm font-semibold text-slate-900 dark:text-white">Date d'échéance</label>
+          <input id="echeance" type="date" aria-describedby="echeance-aide"
+            class="mt-1 block min-h-11 w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:[color-scheme:dark]" />
+          <p id="echeance-aide" class="mt-1 text-sm text-slate-500 dark:text-slate-400"></p>
+        </div>
+      </div>
+
+      <section aria-labelledby="titre-fiches" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="titre-fiches" class="text-base font-bold text-slate-900 dark:text-white">Fiches à réviser</h2>
+          <p id="compteur" role="status" class="text-sm font-medium tabular-nums text-slate-700 dark:text-slate-300"></p>
+        </div>
+        <p class="mb-3 text-sm text-slate-500 dark:text-slate-400">Coche une catégorie pour prendre toutes ses fiches, ou déplie-la pour choisir.</p>
+        <div id="arbre"></div>
+        <p id="fiches-erreur" class="mt-2 hidden text-sm text-amber-900 dark:text-amber-300">Choisis au moins une fiche.</p>
+      </section>
+
+      <section aria-labelledby="titre-rythme" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+        <h2 id="titre-rythme" class="text-base font-bold text-slate-900 dark:text-white">Rythme</h2>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Fiches par jour : une découverte compte 1, un rappel ½.</p>
+        <div class="mt-3 flex items-center gap-3">
+          <button id="moins" type="button" aria-label="Une fiche par jour de moins" class="inline-flex size-11 items-center justify-center rounded-lg border border-slate-300 bg-white text-xl font-semibold text-slate-800 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">−</button>
+          <p role="status" class="min-w-32 text-center"><span id="rythme" class="font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white"></span> <span id="rythme-unite" class="text-sm text-slate-600 dark:text-slate-400"></span></p>
+          <button id="plus" type="button" aria-label="Une fiche par jour de plus" class="inline-flex size-11 items-center justify-center rounded-lg border border-slate-300 bg-white text-xl font-semibold text-slate-800 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">+</button>
+        </div>
+      </section>
+
+      <fieldset class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+        <legend class="px-1 text-base font-bold text-slate-900 dark:text-white">Intensité</legend>
+        <div id="intensites" class="mt-1 space-y-2"></div>
+      </fieldset>
+
+      <section aria-labelledby="titre-faisa" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+        <h2 id="titre-faisa" class="text-base font-bold text-slate-900 dark:text-white">Faisabilité</h2>
+        <div id="faisabilite" role="status" aria-live="polite" class="mt-2"></div>
+        <div id="propositions"></div>
+        <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">
+          Estimation : une découverte compte 1 fiche et chacun des 2 rappels ½, soit 2 par fiche ; charge ÷ rythme = jours nécessaires.
+        </p>
+      </section>
+
+      <div>
+        <button id="creer" type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-indigo-600 px-4 text-base font-semibold text-white transition hover:bg-indigo-700 sm:w-auto dark:bg-indigo-500 dark:text-slate-950 dark:hover:bg-indigo-400">Créer l'objectif</button>
+        <p id="note-creation" class="mt-2 text-sm text-slate-600 dark:text-slate-400"></p>
+      </div>
+    </form>
+  </div>
+</Base>
+
+<script>
+  import { auDeverrouillage } from '../../lib/chargement';
+  import type { NoeudArbre } from '../../lib/contenu';
+  import { ajouterJours, ecartJours, ecrireObjectif, jourISO, lireObjectif, nouvelId, type Intensite, type Objectif } from '../../lib/db';
+  import { faisabilite, type Faisabilite } from '../../lib/planificateur';
+  import {
+    CLASSES,
+    INTENSITES,
+    chargerDonneesPlanif,
+    dateLongue,
+    fichesARetirer,
+    nombre,
+    urlObjectif,
+    type DonneesPlanif,
+  } from '../../lib/objectifs-ui';
+  import { echapper, lien, parametreUrl, pluriel } from '../../lib/ui';
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const RYTHME_MIN = 1;
+  const RYTHME_MAX = 20;
+
+  let donnees: DonneesPlanif;
+  let existant: Objectif | undefined;
+  const selection = new Set<string>();
+  let rythme = 2;
+  let intensite: Intensite = 'normale';
+  let estimation: Faisabilite | null = null;
+  /** Ordre du manifeste : la sélection est toujours enregistrée dans l'ordre du cours. */
+  let ordre: string[] = [];
+
+  /* --- Arborescence ------------------------------------------------------- */
+
+  /** Toutes les fiches d'une catégorie, sous-catégories comprises. */
+  function fichesDe(noeud: NoeudArbre): string[] {
+    return [...noeud.fiches.filter((id) => donnees.parId.has(id)), ...noeud.enfants.flatMap(fichesDe)];
+  }
+
+  const noeuds = new Map<string, NoeudArbre>();
+
+  function noeudHtml(noeud: NoeudArbre, profondeur: number): string {
+    const ids = fichesDe(noeud);
+    if (!ids.length) return '';
+    noeuds.set(noeud.id, noeud);
+    const cle = echapper(noeud.id);
+    const fichesHtml = noeud.fiches
+      .filter((id) => donnees.parId.has(id))
+      .map(
+        (id) => `
+        <li>
+          <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <input type="checkbox" data-fiche="${echapper(id)}" class="size-5 shrink-0 accent-indigo-600" />
+            <span class="texte-secable text-sm text-slate-800 dark:text-slate-200">${echapper(donnees.parId.get(id)!.titre)}</span>
+          </label>
+        </li>`,
+      )
+      .join('');
+    const enfantsHtml = noeud.enfants.map((e) => noeudHtml(e, profondeur + 1)).join('');
+    return `
+      <li data-noeud="${cle}" class="${profondeur ? '' : 'border-t border-slate-200 first:border-t-0 dark:border-slate-800'}">
+        <div class="flex items-center gap-2">
+          <label class="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <input type="checkbox" data-categorie="${cle}" aria-describedby="compte-${cle}" class="size-5 shrink-0 accent-indigo-600" />
+            <span class="texte-secable text-sm font-semibold text-slate-900 dark:text-white">${echapper(noeud.nom)}</span>
+          </label>
+          <span id="compte-${cle}" class="shrink-0 font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400"></span>
+          <button type="button" data-deplier="${cle}" aria-expanded="false" aria-controls="enfants-${cle}" aria-label="Déplier ${echapper(noeud.nom)}"
+            class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+            <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 8 5 5 5-5" /></svg>
+          </button>
+        </div>
+        <ul id="enfants-${cle}" class="hidden pb-1 pl-6">${enfantsHtml}${fichesHtml}</ul>
+      </li>`;
+  }
+
+  /** Met à jour les cases de catégorie (cochée, partielle) et les compteurs. */
+  function majArbre() {
+    for (const caseFiche of document.querySelectorAll<HTMLInputElement>('[data-fiche]')) caseFiche.checked = selection.has(caseFiche.dataset.fiche!);
+    for (const caseCat of document.querySelectorAll<HTMLInputElement>('[data-categorie]')) {
+      const ids = fichesDe(noeuds.get(caseCat.dataset.categorie!)!);
+      const n = ids.filter((id) => selection.has(id)).length;
+      caseCat.checked = n === ids.length;
+      caseCat.indeterminate = n > 0 && n < ids.length;
+      $(`compte-${caseCat.dataset.categorie}`).textContent = `${n} / ${ids.length}`;
+    }
+    $('compteur').textContent = pluriel(selection.size, 'fiche sélectionnée', 'fiches sélectionnées');
+  }
+
+  /* --- Faisabilité -------------------------------------------------------- */
+
+  function peindreRythme() {
+    $('rythme').textContent = nombre(rythme);
+    $('rythme-unite').textContent = rythme >= 2 ? 'fiches par jour' : 'fiche par jour';
+    ($('moins') as HTMLButtonElement).disabled = rythme <= RYTHME_MIN;
+    ($('plus') as HTMLButtonElement).disabled = rythme >= RYTHME_MAX;
+  }
+
+  function echeance(): string {
+    return ($('echeance') as HTMLInputElement).value;
+  }
+
+  function peindreFaisabilite() {
+    const aujourdhui = jourISO();
+    const ech = echeance();
+    const zone = $('faisabilite');
+    const zoneProps = $('propositions');
+    const note = $('note-creation');
+    const dispo = ech ? ecartJours(aujourdhui, ech) : 0;
+    $('echeance-aide').textContent = ech
+      ? dispo > 0
+        ? `${pluriel(dispo, 'jour disponible', 'jours disponibles')} (du ${dateLongue(aujourdhui)} au ${dateLongue(ajouterJours(ech, -1))})`
+        : "Choisis une date à partir de demain."
+      : 'Choisis une date.';
+
+    estimation = null;
+    if (!selection.size || !ech || dispo <= 0) {
+      zone.innerHTML = `<p class="text-sm text-slate-600 dark:text-slate-400">${
+        !selection.size ? "Choisis au moins une fiche pour voir l'estimation." : "Choisis une échéance à partir de demain pour voir l'estimation."
+      }</p>`;
+      zoneProps.innerHTML = '';
+      note.textContent = existant ? '' : 'Tu pourras changer le rythme, l\'échéance ou les fiches à tout moment.';
+      return;
+    }
+
+    const f = faisabilite(selection.size, rythme, ech, aujourdhui);
+    estimation = f;
+    const classes = f.tient
+      ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200'
+      : 'bg-amber-50 text-amber-950 dark:bg-amber-950 dark:text-amber-200';
+    zone.innerHTML = `
+      <div class="rounded-lg p-3 ${classes}">
+        <p class="font-semibold">${f.tient ? 'Tient' : 'Ne tient pas'} : ${echapper(f.phrase)}</p>
+        <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm">
+          <dt>Charge estimée</dt><dd class="tabular-nums">${selection.size} × ${nombre(f.chargeTotale / selection.size)} = ${nombre(f.chargeTotale)} fiches</dd>
+          <dt>Jours nécessaires</dt><dd class="tabular-nums">${nombre(f.chargeTotale)} ÷ ${nombre(rythme)} = ${pluriel(f.joursNecessaires, 'jour')}</dd>
+          <dt>Jours disponibles</dt><dd class="tabular-nums">${pluriel(f.joursDisponibles, 'jour')}</dd>
+          <dt>Tout découvert le</dt><dd>${echapper(dateLongue(f.finDecouverte))}</dd>
+        </dl>
+      </div>`;
+    const applicables = f.propositions.filter((p) => p.type !== 'ajouter-aujourdhui');
+    zoneProps.innerHTML =
+      !f.tient && applicables.length
+        ? `<p class="mt-3 text-sm font-semibold text-slate-900 dark:text-white">${applicables.length > 1 ? `${applicables.length} façons` : 'Une façon'} de le faire tenir :</p>
+           <div class="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+             ${f.propositions
+               .map((p, i) => (p.type === 'ajouter-aujourdhui' ? '' : `<button type="button" data-proposition="${i}" class="${CLASSES.boutonSecondaire} text-left">${echapper(p.libelle)}</button>`))
+               .join('')}
+           </div>`
+        : '';
+
+    if (f.tient) {
+      note.textContent = "Tu pourras changer le rythme, l'échéance ou les fiches à tout moment.";
+    } else {
+      // Ce qui ne sera pas couvert : combien de fiches tiennent dans les jours
+      // disponibles, à la charge moyenne par fiche de l'estimation.
+      const parFiche = f.chargeTotale / selection.size;
+      const couvertes = Math.min(selection.size, Math.floor((rythme * f.joursDisponibles) / parFiche));
+      const manque = selection.size - couvertes;
+      note.textContent = `Tu peux ${existant ? "l'enregistrer" : 'le créer'} tel quel : environ ${pluriel(manque, 'fiche', 'fiches')} sur ${selection.size} n'${manque > 1 ? 'auront' : 'aura'} pas ${manque > 1 ? 'leurs' : 'ses'} rappels à temps.`;
+    }
+  }
+
+  function toutRepeindre() {
+    majArbre();
+    peindreRythme();
+    peindreFaisabilite();
+  }
+
+  /* --- Enregistrement ----------------------------------------------------- */
+
+  async function enregistrer(e: SubmitEvent) {
+    e.preventDefault();
+    const champNom = $('nom') as HTMLInputElement;
+    const nom = champNom.value.trim();
+    const ech = echeance();
+    const nomManquant = !nom;
+    const fichesManquantes = !selection.size;
+    const dateInvalide = !ech || ecartJours(jourISO(), ech) <= 0;
+    $('nom-erreur').classList.toggle('hidden', !nomManquant);
+    champNom.setAttribute('aria-invalid', String(nomManquant));
+    $('fiches-erreur').classList.toggle('hidden', !fichesManquantes);
+    ($('echeance') as HTMLInputElement).setAttribute('aria-invalid', String(dateInvalide));
+    if (nomManquant) return champNom.focus();
+    if (dateInvalide) return $('echeance').focus();
+    if (fichesManquantes) return $('titre-fiches').scrollIntoView({ block: 'start' });
+
+    const ficheIds = ordre.filter((id) => selection.has(id));
+    const maintenant = new Date().toISOString();
+    const objectif: Objectif = {
+      ...(existant ?? {}),
+      id: existant?.id ?? nouvelId(),
+      nom,
+      echeance: ech,
+      ficheIds,
+      rythme,
+      intensite,
+      prioritaires: existant?.prioritaires?.filter((id) => selection.has(id)),
+      creeLe: existant?.creeLe ?? maintenant,
+      majLe: maintenant,
+    };
+    ($('creer') as HTMLButtonElement).disabled = true;
+    await ecrireObjectif(objectif);
+    location.href = urlObjectif(objectif.id);
+  }
+
+  /* --- Initialisation ----------------------------------------------------- */
+
+  async function initialiser() {
+    $('retour').setAttribute('href', lien('/objectifs/'));
+    donnees = await chargerDonneesPlanif();
+    ordre = donnees.fiches.map((f) => f.ficheId);
+
+    const aujourdhui = jourISO();
+    const champDate = $('echeance') as HTMLInputElement;
+    champDate.min = ajouterJours(aujourdhui, 1);
+
+    const id = parametreUrl('id');
+    existant = id ? await lireObjectif(id) : undefined;
+    if (existant) {
+      document.title = `Modifier l'objectif · Révisions`;
+      $('titre-page').textContent = "Modifier l'objectif";
+      $('creer').textContent = 'Enregistrer les modifications';
+      ($('nom') as HTMLInputElement).value = existant.nom;
+      champDate.value = existant.echeance;
+      // Une fiche retirée du site entre-temps ne peut plus être planifiée.
+      for (const ficheId of existant.ficheIds) if (donnees.parId.has(ficheId)) selection.add(ficheId);
+      rythme = existant.rythme;
+      intensite = existant.intensite;
+      $('retour').setAttribute('href', urlObjectif(existant.id));
+      $('retour').textContent = "← Retour à l'objectif";
+    } else {
+      champDate.value = ajouterJours(aujourdhui, 14);
+    }
+
+    $('arbre').innerHTML = `<ul>${donnees.manifeste.arbre.map((n) => noeudHtml(n, 0)).join('')}</ul>`;
+    // En modification, on déplie les catégories qui contiennent la sélection.
+    if (selection.size) {
+      for (const [cle, noeud] of noeuds) {
+        if (fichesDe(noeud).some((f) => selection.has(f))) basculerDepli(cle, true);
+      }
+    }
+
+    $('intensites').innerHTML = INTENSITES.map(
+      (it) => `
+      <label class="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 dark:border-slate-700 dark:has-[:checked]:border-indigo-400 dark:has-[:checked]:bg-indigo-950/50">
+        <input type="radio" name="intensite" value="${it.id}" class="mt-0.5 size-5 shrink-0 accent-indigo-600" ${it.id === intensite ? 'checked' : ''} />
+        <span><span class="block text-sm font-semibold text-slate-900 dark:text-white">${it.nom}</span><span class="block text-sm text-slate-600 dark:text-slate-400">${it.phrase}</span></span>
+      </label>`,
+    ).join('');
+
+    // --- Évènements
+    $('arbre').addEventListener('change', (e) => {
+      const caseCochee = e.target as HTMLInputElement;
+      if (caseCochee.dataset.fiche) {
+        if (caseCochee.checked) selection.add(caseCochee.dataset.fiche);
+        else selection.delete(caseCochee.dataset.fiche);
+      } else if (caseCochee.dataset.categorie) {
+        for (const ficheId of fichesDe(noeuds.get(caseCochee.dataset.categorie)!)) {
+          if (caseCochee.checked) selection.add(ficheId);
+          else selection.delete(ficheId);
+        }
+      }
+      if (selection.size) $('fiches-erreur').classList.add('hidden');
+      majArbre();
+      peindreFaisabilite();
+    });
+    $('arbre').addEventListener('click', (e) => {
+      const bouton = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-deplier]');
+      if (bouton) basculerDepli(bouton.dataset.deplier!);
+    });
+    $('moins').addEventListener('click', () => {
+      rythme = Math.max(RYTHME_MIN, Math.ceil(rythme) - 1);
+      peindreRythme();
+      peindreFaisabilite();
+    });
+    $('plus').addEventListener('click', () => {
+      rythme = Math.min(RYTHME_MAX, Math.floor(rythme) + 1);
+      peindreRythme();
+      peindreFaisabilite();
+    });
+    $('intensites').addEventListener('change', (e) => {
+      intensite = (e.target as HTMLInputElement).value as Intensite;
+    });
+    champDate.addEventListener('input', peindreFaisabilite);
+    champDate.addEventListener('change', peindreFaisabilite);
+    $('nom').addEventListener('input', () => $('nom-erreur').classList.add('hidden'));
+    $('propositions').addEventListener('click', (e) => {
+      const bouton = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-proposition]');
+      const p = bouton && estimation?.propositions[Number(bouton.dataset.proposition)];
+      if (!p) return;
+      if (p.type === 'rythme' && typeof p.valeur === 'number') rythme = Math.min(RYTHME_MAX, p.valeur);
+      else if (p.type === 'echeance' && typeof p.valeur === 'string') champDate.value = p.valeur;
+      else if (p.type === 'retirer') {
+        for (const ficheId of fichesARetirer(ordre.filter((x) => selection.has(x)), p.valeur)) selection.delete(ficheId);
+      }
+      toutRepeindre();
+    });
+    $('formulaire').addEventListener('submit', (e) => void enregistrer(e as SubmitEvent));
+
+    toutRepeindre();
+    $('chargement').classList.add('hidden');
+    $('page').classList.remove('hidden');
+  }
+
+  function basculerDepli(cle: string, forcer?: boolean) {
+    const bouton = document.querySelector<HTMLButtonElement>(`[data-deplier="${CSS.escape(cle)}"]`);
+    const liste = document.getElementById(`enfants-${cle}`);
+    if (!bouton || !liste) return;
+    const ouvrir = forcer ?? bouton.getAttribute('aria-expanded') !== 'true';
+    bouton.setAttribute('aria-expanded', String(ouvrir));
+    const nom = noeuds.get(cle)?.nom ?? '';
+    bouton.setAttribute('aria-label', `${ouvrir ? 'Replier' : 'Déplier'} ${nom}`);
+    bouton.querySelector('svg')?.classList.toggle('rotate-180', ouvrir);
+    liste.classList.toggle('hidden', !ouvrir);
+  }
+
+  auDeverrouillage(initialiser);
+</script>

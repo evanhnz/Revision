@@ -1,0 +1,389 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base titre="Objectif" actif="objectifs">
+  <div id="chargement" class="py-20 text-center text-slate-400">Lecture de l'objectif…</div>
+
+  <div id="introuvable" class="mx-auto hidden max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+    <p class="text-slate-800 dark:text-slate-200">Cet objectif n'existe plus (il a peut-être été supprimé sur un autre appareil).</p>
+    <a id="lien-introuvable" href="#" class="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-indigo-700 hover:underline dark:text-indigo-300">← Mes objectifs</a>
+  </div>
+
+  <div id="page" class="mx-auto hidden max-w-3xl">
+    <nav class="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+      <a id="retour" href="#" class="inline-flex min-h-10 items-center text-slate-500 hover:underline dark:text-slate-400">← Mes objectifs</a>
+      <a id="modifier" href="#" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 transition hover:border-indigo-400 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-indigo-300">Modifier</a>
+    </nav>
+
+    <header class="mb-5">
+      <p id="etiquette" class="etiquette text-slate-500 dark:text-slate-400"></p>
+      <h1 id="nom" class="texte-secable mt-1 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white"></h1>
+      <p id="echeance" class="mt-1 text-sm text-slate-600 dark:text-slate-400"></p>
+      <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <div class="flex gap-1.5"><dt class="text-slate-500 dark:text-slate-400">Rythme</dt><dd id="rythme" class="font-medium text-slate-900 dark:text-white"></dd></div>
+        <div class="flex gap-1.5"><dt class="text-slate-500 dark:text-slate-400">Intensité</dt><dd id="intensite" class="font-medium text-slate-900 dark:text-white"></dd></div>
+      </dl>
+      <p id="archive-note" class="mt-3 hidden rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+        Objectif archivé : il n'entre plus dans le programme du jour.
+      </p>
+    </header>
+
+    <section id="synthese" aria-labelledby="titre-synthese" class="mb-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+      <h2 id="titre-synthese" class="mb-3 text-base font-bold text-slate-900 dark:text-white">Où tu en es</h2>
+      <div id="synthese-corps"></div>
+    </section>
+
+    <div role="tablist" aria-label="Détail de l'objectif" class="mb-4 flex gap-1 border-b border-slate-200 dark:border-slate-800">
+      <button type="button" role="tab" id="onglet-fiches" data-onglet="fiches" aria-controls="panneau" class="min-h-11 border-b-2 px-3 text-sm font-medium">Fiches <span id="compte-fiches" class="tabular-nums text-slate-500 dark:text-slate-400"></span></button>
+      <button type="button" role="tab" id="onglet-oublis" data-onglet="oublis" aria-controls="panneau" class="min-h-11 border-b-2 px-3 text-sm font-medium">Oublis <span id="compte-oublis" class="tabular-nums text-slate-500 dark:text-slate-400"></span></button>
+      <button type="button" role="tab" id="onglet-calendrier" data-onglet="calendrier" aria-controls="panneau" class="min-h-11 border-b-2 px-3 text-sm font-medium">Calendrier</button>
+    </div>
+    <div id="panneau" role="tabpanel" tabindex="-1" class="mb-8"></div>
+
+    <section aria-labelledby="titre-actions" class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <h2 id="titre-actions" class="mb-3 text-base font-bold text-slate-900 dark:text-white">Gérer l'objectif</h2>
+      <div class="flex flex-wrap gap-2">
+        <button id="archiver" type="button" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 transition hover:border-indigo-400 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-indigo-300"></button>
+        <button id="supprimer" type="button" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 transition hover:border-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">Supprimer</button>
+      </div>
+      <div id="confirmer-suppression" class="mt-3 hidden rounded-lg bg-slate-100 p-3 dark:bg-slate-800" role="alertdialog" aria-labelledby="question-suppression">
+        <p id="question-suppression" class="text-sm text-slate-800 dark:text-slate-200">
+          Supprimer cet objectif ? Tes fiches et tes résultats aux tests sont conservés ; seul l'objectif disparaît.
+        </p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button id="supprimer-oui" type="button" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200">Oui, supprimer</button>
+          <button id="supprimer-non" type="button" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">Annuler</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { auDeverrouillage } from '../../lib/chargement';
+  import { chargerFiche, type Bloc } from '../../lib/contenu';
+  import { ecrireObjectif, jourISO, lireObjectif, supprimerObjectif, type Objectif } from '../../lib/db';
+  import {
+    calendrier,
+    journee,
+    oublisPrincipaux,
+    statutObjectif,
+    type EtatFicheObjectif,
+    type Journee,
+    type Oubli,
+    type StatutObjectif,
+  } from '../../lib/planificateur';
+  import {
+    CLASSES,
+    ETATS,
+    afficherConfirmations,
+    barreEtatsHtml,
+    brancherSolutions,
+    capitaliser,
+    chargerDonneesPlanif,
+    compteARebours,
+    dateAbregee,
+    dateLongue,
+    dateRelative,
+    enumererJours,
+    nombre,
+    nomIntensite,
+    statutHtml,
+    resumeDuJour,
+    urlEntrainement,
+    urlFiche,
+    urlModifier,
+    type DonneesPlanif,
+  } from '../../lib/objectifs-ui';
+  import { echapper, lien, notifier, parametreUrl, pluriel } from '../../lib/ui';
+
+  const $ = (id: string) => document.getElementById(id)!;
+  type Onglet = 'fiches' | 'oublis' | 'calendrier';
+  type Filtre = 'toutes' | EtatFicheObjectif;
+
+  let donnees: DonneesPlanif;
+  let objectif: Objectif;
+  let statut: StatutObjectif;
+  let jour: Journee;
+  let oublis: Oubli[] = [];
+  let onglet: Onglet = 'fiches';
+  let filtre: Filtre = 'toutes';
+  const nomsBlocs = new Map<string, Bloc>();
+
+  const TYPES_BLOC: Record<string, string> = {
+    arret: 'arrêt',
+    definition: 'définition',
+    texte: 'texte',
+    etapes: 'étapes',
+    comparer: 'comparaison',
+    retenir: 'à retenir',
+    fiabilite: 'fiabilité',
+  };
+
+  /** Noms des blocs oubliés : il faut ouvrir les fiches, le manifeste n'a que les identifiants. */
+  async function chargerNomsBlocs(ficheIds: string[]) {
+    await Promise.all(
+      [...new Set(ficheIds)].map(async (id) => {
+        try {
+          const fiche = await chargerFiche(id);
+          for (const segment of fiche.cours) if (segment.type === 'bloc') nomsBlocs.set(segment.bloc.id, segment.bloc);
+        } catch {
+          /* fiche retirée du site : on affichera l'identifiant */
+        }
+      }),
+    );
+  }
+
+  /* --- Onglets ------------------------------------------------------------ */
+
+  function panneauFiches(): string {
+    const aujourdhui = jourISO();
+    const ordre: EtatFicheObjectif[] = filtre === 'toutes' ? ['a-revoir', 'pas-vue', 'acquise'] : [filtre];
+    const decouvertesDuJour = new Set(jour.aDecouvrir.map((e) => e.ficheId));
+    const filtres: { cle: Filtre; libelle: string }[] = [
+      { cle: 'toutes', libelle: 'Toutes' },
+      { cle: 'a-revoir', libelle: 'À revoir' },
+      { cle: 'pas-vue', libelle: 'Pas vues' },
+      { cle: 'acquise', libelle: 'Acquises' },
+    ];
+    const boutons = filtres
+      .map((f) => {
+        const actif = f.cle === filtre;
+        return `<button type="button" data-filtre="${f.cle}" aria-pressed="${actif}" class="min-h-11 rounded-full border px-3 text-sm font-medium transition ${
+          actif
+            ? 'border-indigo-600 bg-indigo-50 text-indigo-800 dark:border-indigo-400 dark:bg-indigo-950 dark:text-indigo-200'
+            : 'border-slate-300 bg-white text-slate-700 hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+        }">${actif ? '✓ ' : ''}${f.libelle}</button>`;
+      })
+      .join('');
+
+    const groupes = ordre
+      .map((etat) => {
+        const lignes = statut.suivi.filter((s) => s.etat === etat);
+        if (!lignes.length && filtre === 'toutes') return '';
+        const titre = filtre === 'toutes' ? `<h3 class="mt-4 mb-2 text-sm font-semibold text-slate-600 dark:text-slate-400">${ETATS[etat].groupe} · ${lignes.length}</h3>` : '';
+        const items = lignes
+          .map((s) => {
+            const test = s.dernierTest ? `${s.dernierTest.sus}/${s.dernierTest.total}` : '—';
+            const rappel = s.prochainRappel
+              ? `Rappel <b>${echapper(dateRelative(s.prochainRappel, aujourdhui))}</b>`
+              : decouvertesDuJour.has(s.ficheId)
+                ? "Découverte <b>aujourd'hui</b>"
+                : 'Pas encore découverte';
+            return `
+            <li class="${CLASSES.carte} !p-3 sm:!p-4">
+              <h4 class="font-semibold text-slate-900 dark:text-white"><a href="${urlFiche(s.ficheId)}" class="texte-secable hover:underline">${echapper(s.titre)}</a></h4>
+              <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
+                <span class="rounded px-1.5 py-0.5 text-xs font-semibold ${ETATS[s.etat].badge}">${ETATS[s.etat].mot}</span>
+                <span>Test <b class="tabular-nums">${test}</b></span>
+                <span>${rappel}</span>
+              </p>
+            </li>`;
+          })
+          .join('');
+        return `${titre}<ul class="space-y-2">${items}</ul>`;
+      })
+      .join('');
+
+    const nbFiltrees = filtre === 'toutes' ? statut.suivi.length : statut.suivi.filter((s) => s.etat === filtre).length;
+    const resume =
+      filtre === 'toutes'
+        ? `${pluriel(statut.suivi.length, 'fiche')}, groupées par état.`
+        : `${nbFiltrees} ${nbFiltrees > 1 ? ETATS[filtre].pluriel : ETATS[filtre].mot} sur ${statut.suivi.length}.`;
+    return `
+      <div role="group" aria-label="Filtrer par état" class="flex flex-wrap gap-2">${boutons}</div>
+      <p class="mt-3 text-sm text-slate-500 dark:text-slate-400" aria-live="polite">${resume}</p>
+      ${groupes || '<p class="mt-3 text-sm text-slate-600 dark:text-slate-400">Aucune fiche dans cet état.</p>'}`;
+  }
+
+  function panneauOublis(): string {
+    if (!oublis.length)
+      return '<p class="text-sm text-slate-600 dark:text-slate-400">Aucun oubli pour l\'instant : les blocs que tu noteras « pas su » apparaîtront ici.</p>';
+    const items = oublis
+      .map((o) => {
+        const bloc = nomsBlocs.get(o.blocId);
+        const nom = bloc?.nom ?? (bloc ? TYPES_BLOC[bloc.type] : o.blocId);
+        const type = bloc ? TYPES_BLOC[bloc.type] ?? bloc.type : '';
+        const fiche = donnees.parId.get(o.ficheId)?.titre ?? o.ficheId;
+        return `
+        <li class="${CLASSES.carte} flex items-center justify-between gap-3 !p-3 sm:!p-4">
+          <div class="min-w-0">
+            <p class="font-semibold text-slate-900 dark:text-white">${echapper(nom)}${type ? ` <span class="font-normal text-slate-500 dark:text-slate-400">· ${echapper(type)}</span>` : ''}</p>
+            <p class="text-sm text-slate-600 dark:text-slate-400">Fiche : <a href="${urlFiche(o.ficheId)}" class="hover:underline">${echapper(fiche)}</a> · dernier oubli ${echapper(dateRelative(o.dernierOubli.slice(0, 10)))}</p>
+          </div>
+          <p class="shrink-0 text-right"><span class="block font-mono text-xl font-bold tabular-nums text-slate-900 dark:text-white">${o.oublis}</span><span class="text-xs text-slate-500 dark:text-slate-400">${o.oublis > 1 ? 'oublis' : 'oubli'}</span></p>
+        </li>`;
+      })
+      .join('');
+    const url = urlEntrainement(
+      [...new Set(oublis.map((o) => o.ficheId))],
+      oublis.map((o) => o.blocId),
+    );
+    return `
+      <p class="mb-3 text-sm text-slate-600 dark:text-slate-400">Les blocs que tu as notés « pas su » le plus souvent.</p>
+      <ol class="space-y-2">${items}</ol>
+      <a href="${url}" class="${CLASSES.boutonPrimaire} mt-4">Me tester sur ces oublis</a>`;
+  }
+
+  async function panneauCalendrier(): Promise<string> {
+    const aujourdhui = jourISO();
+    const jours = await calendrier(objectif, donnees.fiches, aujourdhui);
+    if (!jours.length) return '<p class="text-sm text-slate-600 dark:text-slate-400">Plus aucun jour avant l\'échéance.</p>';
+    const ligne = (j: (typeof jours)[number]) => {
+      const morceaux = [
+        ...(j.decouvertes ? [pluriel(j.decouvertes, 'découverte')] : []),
+        ...(j.rappels ? [pluriel(j.rappels, 'rappel')] : []),
+      ];
+      if (!morceaux.length) morceaux.push('rien de prévu');
+      return `
+        <li class="grid grid-cols-[6.5rem_1fr_auto] items-baseline gap-2 py-2 text-sm">
+          <span class="font-medium text-slate-900 dark:text-white">${echapper(capitaliser(j.jour === aujourdhui ? "aujourd'hui" : dateAbregee(j.jour)))}</span>
+          <span class="text-slate-700 dark:text-slate-300">${morceaux.join(' · ')}</span>
+          <span class="font-mono tabular-nums text-slate-500 dark:text-slate-400">${nombre(j.charge)} / ${nombre(objectif.rythme)}</span>
+        </li>`;
+    };
+    const normaux = jours.filter((j) => !j.sprint);
+    const sprint = jours.filter((j) => j.sprint);
+    return `
+      <p class="mb-3 text-sm text-slate-600 dark:text-slate-400">
+        Prévisions jusqu'au ${echapper(dateLongue(objectif.echeance))}, recalculées après chaque test.
+        Charge : une découverte = 1, un rappel = ½, sans dépasser ${nombre(objectif.rythme)} par jour.
+      </p>
+      ${normaux.length ? `<ol class="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white px-4 dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">${normaux.map(ligne).join('')}</ol>` : ''}
+      ${
+        sprint.length
+          ? `<section aria-labelledby="titre-sprint" class="mt-4 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-900 dark:bg-indigo-950/40">
+              <h3 id="titre-sprint" class="font-bold text-slate-900 dark:text-white">Sprint final : ${echapper(enumererJours(sprint.map((j) => j.jour)))}</h3>
+              <p class="mt-1 text-sm text-slate-700 dark:text-slate-300">Pendant les 3 derniers jours, toute fiche pas encore acquise revient chaque jour, et chaque fiche est testée au moins une fois.</p>
+              <ol class="mt-2 divide-y divide-indigo-200 dark:divide-indigo-900">${sprint.map(ligne).join('')}</ol>
+            </section>`
+          : ''
+      }`;
+  }
+
+  async function peindrePanneau() {
+    for (const bouton of document.querySelectorAll<HTMLButtonElement>('[role="tab"]')) {
+      const actif = bouton.dataset.onglet === onglet;
+      bouton.setAttribute('aria-selected', String(actif));
+      bouton.tabIndex = actif ? 0 : -1;
+      bouton.className = `min-h-11 border-b-2 px-3 text-sm transition ${
+        actif
+          ? 'border-indigo-600 font-bold text-indigo-800 dark:border-indigo-400 dark:text-indigo-200'
+          : 'border-transparent font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+      }`;
+    }
+    const panneau = $('panneau');
+    panneau.setAttribute('aria-labelledby', `onglet-${onglet}`);
+    panneau.innerHTML = onglet === 'fiches' ? panneauFiches() : onglet === 'oublis' ? panneauOublis() : await panneauCalendrier();
+  }
+
+  /* --- Page --------------------------------------------------------------- */
+
+  async function peindre() {
+    const id = parametreUrl('id') ?? '';
+    const lu = await lireObjectif(id);
+    if (!lu) {
+      $('page').classList.add('hidden');
+      $('introuvable').classList.remove('hidden');
+      return;
+    }
+    objectif = lu;
+    const aujourdhui = jourISO();
+    [statut, jour, oublis] = await Promise.all([
+      statutObjectif(objectif, donnees.fiches, aujourdhui),
+      journee(donnees.fiches, aujourdhui),
+      oublisPrincipaux(objectif.ficheIds, 10),
+    ]);
+    await chargerNomsBlocs(oublis.map((o) => o.ficheId));
+
+    document.title = `${objectif.nom} · Révisions`;
+    $('etiquette').textContent = `Objectif · ${pluriel(objectif.ficheIds.length, 'fiche')}`;
+    $('nom').textContent = objectif.nom;
+    $('echeance').textContent = `Échéance ${dateLongue(objectif.echeance, aujourdhui)} · ${compteARebours(objectif.echeance, aujourdhui)}`;
+    $('rythme').textContent = `${nombre(objectif.rythme)} ${objectif.rythme >= 2 ? 'fiches' : 'fiche'}/jour`;
+    $('intensite').textContent = nomIntensite(objectif.intensite);
+    $('archive-note').classList.toggle('hidden', !objectif.archive);
+    $('archiver').textContent = objectif.archive ? 'Réactiver' : 'Archiver';
+    $('modifier').setAttribute('href', urlModifier(objectif.id));
+
+    // La synthèse porte l'attribut data-objectif : les solutions s'y branchent
+    // comme sur la liste des objectifs.
+    const synthese = $('synthese');
+    synthese.dataset.objectif = objectif.id;
+    const solutions = !statut.dansLesTemps && statut.propositions.length && !objectif.archive;
+    $('synthese-corps').innerHTML = `
+      ${barreEtatsHtml(statut.compte)}
+      <div class="mt-3">${statutHtml(statut)}</div>
+      ${objectif.archive ? '' : `<p class="mt-3 text-sm text-slate-700 dark:text-slate-300"><b>Aujourd'hui :</b> ${echapper(resumeDuJour(objectif.id, jour))}</p>`}
+      ${
+        solutions
+          ? `<div class="mt-3">
+              <button type="button" data-action="solutions" aria-expanded="false" aria-controls="solutions-detail" class="${CLASSES.boutonSecondaire}">Voir les solutions</button>
+              <div id="solutions-detail" data-zone="solutions" class="hidden"></div>
+            </div>`
+          : ''
+      }
+      <div data-zone="confirmation" role="status" aria-live="polite"></div>`;
+    afficherConfirmations(synthese.parentElement!);
+
+    $('compte-fiches').textContent = String(statut.suivi.length);
+    $('compte-oublis').textContent = oublis.length ? String(oublis.length) : '';
+    await peindrePanneau();
+  }
+
+  async function initialiser() {
+    $('retour').setAttribute('href', lien('/objectifs/'));
+    $('lien-introuvable').setAttribute('href', lien('/objectifs/'));
+    donnees = await chargerDonneesPlanif();
+    await peindre();
+
+    brancherSolutions($('synthese'), () => new Map([[objectif.id, statut]]), donnees.parId, peindre);
+
+    // Onglets : clic, et flèches gauche / droite comme le veut le motif ARIA.
+    const onglets = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    for (const bouton of onglets) {
+      bouton.addEventListener('click', () => {
+        onglet = bouton.dataset.onglet as Onglet;
+        void peindrePanneau();
+      });
+      bouton.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const i = onglets.indexOf(bouton);
+        const suivant = onglets[(i + (e.key === 'ArrowRight' ? 1 : onglets.length - 1)) % onglets.length];
+        onglet = suivant.dataset.onglet as Onglet;
+        void peindrePanneau().then(() => suivant.focus());
+      });
+    }
+    $('panneau').addEventListener('click', (e) => {
+      const bouton = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-filtre]');
+      if (!bouton) return;
+      filtre = bouton.dataset.filtre as Filtre;
+      void peindrePanneau().then(() => document.querySelector<HTMLButtonElement>(`[data-filtre="${filtre}"]`)?.focus());
+    });
+
+    $('archiver').addEventListener('click', async () => {
+      const archive = !objectif.archive;
+      await ecrireObjectif({ ...objectif, archive });
+      notifier(archive ? 'Objectif archivé.' : 'Objectif réactivé.');
+      await peindre();
+    });
+    $('supprimer').addEventListener('click', () => {
+      $('confirmer-suppression').classList.remove('hidden');
+      $('supprimer-non').focus();
+    });
+    $('supprimer-non').addEventListener('click', () => {
+      $('confirmer-suppression').classList.add('hidden');
+      $('supprimer').focus();
+    });
+    $('supprimer-oui').addEventListener('click', async () => {
+      await supprimerObjectif(objectif.id);
+      location.href = lien('/objectifs/');
+    });
+
+    $('chargement').classList.add('hidden');
+    if (objectif) $('page').classList.remove('hidden');
+  }
+
+  auDeverrouillage(initialiser);
+</script>
