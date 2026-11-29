@@ -1,7 +1,7 @@
 # Révisions de droit
 
 Espace de révision personnel, chiffré, hébergé gratuitement sur GitHub Pages :
-cours, fiches simplifiées, flashcards à répétition espacée (FSRS), quiz,
+cours en blocs (vues Essentiel et Me tester), restitution libre, flashcards à répétition espacée (FSRS), quiz,
 prétests, glossaire, planificateur par objectifs, exercices variés, statistiques et exercices cognitifs, avec un
 **éditeur de fiches intégré**.
 
