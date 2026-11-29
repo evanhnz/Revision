@@ -1,6 +1,15 @@
 # Format des fiches de révision
 
-Rédige les fiches demandées au format ci-dessous, **exactement**, pour qu'elles s'importent sans retouche dans mon application de révision. Une fiche par notion ou par séance. Plusieurs fiches peuvent se suivre dans la même réponse : chacune commence par son propre en-tête.
+Rédige les fiches demandées au format ci-dessous, **exactement**, pour qu'elles s'importent sans retouche dans mon application de révision. Plusieurs fiches peuvent se suivre dans la même réponse : chacune commence par son propre en-tête.
+
+## Méthode de travail
+
+1. **Découpe.** Une fiche par notion ou par séance de cours/TD. Une fiche trop longue (plus d'une vingtaine de blocs) se scinde en deux.
+2. **Source.** Travaille à partir du cours, de la plaquette de TD ou des documents que je te fournis. Ce qu'ils ne contiennent pas (date, numéro de pourvoi, formule d'un arrêt), ne le complète pas de mémoire sans le signaler : `[[?…]]` dans le texte, et pas de champ `formule`.
+3. **Cours complet.** Explique avec tes mots, puis **mets dans un bloc tout ce qui est à savoir par cœur** : chaque arrêt, chaque définition, chaque article cité, chaque raisonnement à dérouler, chaque comparaison, chaque liste à retenir. Ce qui n'est pas dans un bloc ne sera jamais interrogé.
+4. **Questions.** Écris le vivier : **au moins deux questions par bloc essentiel**, sous des angles différents (définir, justifier, appliquer à un cas, distinguer d'une notion voisine), plus quelques questions qui relient deux blocs.
+5. **Prétest** (facultatif) : 3 à 16 QCM d'orientation, posés avant la lecture.
+6. **Relis-toi avec la liste de contrôle** en fin de notice avant de répondre.
 
 ## Comment l'application utilise la fiche
 
@@ -83,7 +92,7 @@ citation: "« La police municipale a pour objet d'assurer le bon ordre, la sûre
 
 La citation est **exacte**. Si tu ne connais que le sens de l'article, utilise un bloc `definition` ou `retenir`, pas `texte`.
 
-**Étapes** (raisonnement ou méthode à dérouler dans l'ordre)
+**Étapes** (raisonnement ou méthode à dérouler dans l'ordre ; `titre` obligatoire, au moins deux étapes)
 
 ```
 :::etapes
@@ -94,7 +103,7 @@ titre: "Contrôler une mesure de police"
 :::
 ```
 
-**Comparer** (deux ou trois notions voisines, critère par critère)
+**Comparer** (deux ou trois notions voisines, critère par critère ; `titre` et `colonnes` obligatoires)
 
 ```
 :::comparer
@@ -109,7 +118,7 @@ colonnes: ["Administrative", "Judiciaire"]
 
 Chaque ligne a autant de `valeurs` que de `colonnes`, dans le même ordre. Trois colonnes au plus.
 
-**À retenir**
+**À retenir** (`titre` obligatoire)
 
 ```
 :::retenir
@@ -159,7 +168,7 @@ Le **vivier** de questions écrites, en complément des questions fabriquées au
 
 ### Règles du vivier
 
-- **Exhaustivité** : chaque bloc essentiel a **au moins une** question, et de préférence deux ou trois sous des angles différents. Une fiche dont un bloc essentiel n'a aucune question est **refusée** à l'import.
+- **Exhaustivité** : chaque bloc essentiel a **au moins une** question — une fiche dont un bloc essentiel n'a aucune question est **refusée** à l'import —, et **deux ou trois** sous des angles différents sont attendues.
 - Une question = une seule chose à trouver. La question se comprend seule, sans le cours sous les yeux.
 - Varie les angles : définir, justifier, appliquer à un cas, distinguer d'une notion voisine, citer une condition.
 - QCM : une seule bonne réponse sauf mention contraire, des distracteurs plausibles, pas d'indice dans la formulation, pas de « toutes les réponses ».
@@ -192,6 +201,20 @@ De 3 à 16 QCM d'orientation posés **avant** la première lecture. Se tromper e
 - Cite la source de chaque règle : article ou décision (juridiction, formation, date, numéro).
 - N'invente aucune référence, aucune date, aucune formule. Au moindre doute : `[[?…]]` dans le texte, et pas de champ `formule` ni de bloc `texte`.
 - Rédige avec tes propres mots ; ne recopie pas un manuel.
+
+---
+
+## Liste de contrôle (à vérifier avant de répondre)
+
+- [ ] Chaque fiche commence par `---`, contient `titre` et `chemin`, et se ferme par `---`.
+- [ ] Les sections s'intitulent exactement `## Prétest`, `## Cours complet`, `## Questions` ; aucun autre titre `##`.
+- [ ] Chaque bloc `:::` est fermé par `:::` seul sur sa ligne, et a tous ses champs obligatoires.
+- [ ] Aucun nom de bloc (`nom`, `terme`, `ref`, `titre`) n'est répété dans la fiche.
+- [ ] Chaque bloc essentiel a au moins une question (deux ou trois de préférence) ; chaque `sur:` reprend un nom de bloc **à l'identique**.
+- [ ] Chaque `reponse:` de QCM reprend exactement le texte d'une des `options`.
+- [ ] Aucune référence, date, formule ou citation inventée ; tout doute est marqué `[[?…]]` ou omis.
+- [ ] Toutes les valeurs sont entre guillemets droits `"…"`, sans guillemet droit à l'intérieur.
+- [ ] La fiche n'est pas enveloppée dans un bloc de code.
 
 ---
 
@@ -304,6 +327,25 @@ titre: "Contrôler une mesure de police"
 - sur: "Contrôler une mesure de police"
   q: "Quelle est la dernière étape du contrôle d'une mesure de police ?"
   r: "Vérifier que la mesure est nécessaire, adaptée et proportionnée."
+- sur: "Police administrative"
+  q: "Une mesure de police administrative peut-elle être prise en l'absence de toute infraction ?"
+  options: ["Oui", "Non"]
+  reponse: "Oui"
+  explication: "Elle est préventive : elle vise un trouble à venir, non une infraction commise."
+- sur: "Police administrative et police judiciaire"
+  q: "Quel juge connaît du contentieux d'une mesure de police judiciaire ?"
+  r: "Le juge judiciaire."
+- sur: "art. L. 2212-2 CGCT"
+  q: "Quelle autorité exerce la police municipale prévue par l'article L. 2212-2 du CGCT ?"
+  r: "Le maire."
+- sur: "Les composantes de l'ordre public"
+  q: "Citez les composantes de l'ordre public dégagées par la jurisprudence en plus de celles du CGCT."
+  r: "La moralité publique (sous condition de circonstances locales) et la dignité de la personne humaine."
+- sur: "Contrôler une mesure de police"
+  q: "Une interdiction générale et absolue passe-t-elle en principe le contrôle de proportionnalité ?"
+  options: ["Oui", "Non"]
+  reponse: "Non"
+  explication: "Une interdiction générale et absolue est en principe disproportionnée."
 - sur: ["Benjamin", "Morsang-sur-Orge"]
   q: "Ces deux arrêts relèvent-ils du même type de contrôle ?"
   r: "Non : Benjamin porte sur la proportionnalité de la mesure, Morsang-sur-Orge sur la définition des buts d'ordre public."
