@@ -5,7 +5,6 @@
  */
 import { dechiffrerBinaire, dechiffrerJson, type Blob as BlobChiffre, type ParametresCle } from './crypto';
 import { obtenirCle } from './auth';
-import { definirThemes } from './rotation';
 
 export interface FicheResume {
   id: string;
@@ -232,13 +231,7 @@ export async function chargerBinaire(chemin: string): Promise<ArrayBuffer> {
   }
 }
 
-export const chargerManifeste = async () => {
-  const manifeste = await charger<Manifeste>('manifeste.json');
-  // Les thèmes du planning suivent les matières : en ajouter une la rend
-  // aussitôt assignable à un jour de la semaine.
-  definirThemes(manifeste.matieres);
-  return manifeste;
-};
+export const chargerManifeste = () => charger<Manifeste>('manifeste.json');
 export const chargerFiche = (id: string) => charger<Fiche>(`fiches/${id}.json`);
 export const chargerGlossaire = () => charger<TermeGlossaire[]>('glossaire.json');
 export const chargerIndexRecherche = () => charger<EntreeRecherche[]>('recherche.json');

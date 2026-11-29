@@ -478,7 +478,7 @@ export function suivreFiche(fiche: BlocsDeFiche, etatsFiche: EtatBlocPlan[], auj
   const index = new Map(etatsFiche.map((e) => [e.id, e]));
   const etats = fiche.blocIds.map((id) => index.get(id));
   // Un bloc ajouté au cours après la découverte n'a pas d'état : il est à tester.
-  const blocsDus = fiche.blocIds.filter((id, i) => !etats[i] || etats[i]!.du <= aujourdhui);
+  const blocsDus = fiche.blocIds.filter((_id, i) => !etats[i] || etats[i]!.du <= aujourdhui);
   const connus = etats.filter((e): e is EtatBlocPlan => !!e);
   const prochainRappel = etats.some((e) => !e) ? aujourdhui : connus.map((e) => e.du).reduce(min);
   const testes = connus.filter((e) => e.dernier);

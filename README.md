@@ -2,7 +2,7 @@
 
 Espace de révision personnel, chiffré, hébergé gratuitement sur GitHub Pages :
 cours, fiches simplifiées, flashcards à répétition espacée (FSRS), quiz,
-prétests, glossaire, planning, statistiques et exercices cognitifs, avec un
+prétests, glossaire, planificateur par objectifs, exercices variés, statistiques et exercices cognitifs, avec un
 **éditeur de fiches intégré**.
 
 Tout le contenu est chiffré (AES-256-GCM, clé dérivée du mot de passe par
