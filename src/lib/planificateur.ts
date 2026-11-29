@@ -326,8 +326,12 @@ export function appliquerTest(
   let plafonne = false;
   for (const [blocId, su] of parBloc) {
     const avant = index.get(blocId) ?? null;
-    const ecart = nouvelEcartBase(avant?.ecart ?? null, su, taux);
-    const nbJours = prochainEcart(avant, su, taux, ctx.intensite);
+    // Test passé le jour même de la découverte (restitution qui la clôt) : il
+    // ne remplace pas le premier rappel. Un bloc su garde son rappel à J+2 ;
+    // un bloc raté revient le lendemain, comme toujours.
+    const jourDeDecouverte = Boolean(avant && avant.decouverte === ctx.aujourdhui && (avant.tests ?? 0) === 0);
+    const ecart = jourDeDecouverte && su ? avant!.ecart : nouvelEcartBase(avant?.ecart ?? null, su, taux);
+    const nbJours = jourDeDecouverte && su ? ecartJours(ctx.aujourdhui, avant!.du) : prochainEcart(avant, su, taux, ctx.intensite);
     let du = ajouterJours(ctx.aujourdhui, nbJours);
     if (ctx.plafond && du > ctx.plafond) {
       du = max(ctx.plafond, demain);

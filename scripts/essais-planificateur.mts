@@ -150,6 +150,25 @@ console.log('\nSUIVI D’UNE FICHE');
   verifier('prochain rappel : le plus proche', s.prochainRappel, '2026-11-30');
 }
 
+console.log('\nRESTITUTION LE JOUR DE LA DÉCOUVERTE');
+{
+  const f = fiche('d', 3);
+  const decouverts = etatsDeDecouverte(f, new Set(), { aujourdhui: AUJ, maintenant: MAINTENANT, intensite: 'normale', plafond: null });
+  const r = appliquerTest(
+    decouverts,
+    [
+      { blocId: 'd.b0', su: true },
+      { blocId: 'd.b1', su: true },
+      { blocId: 'd.b2', su: false },
+    ],
+    { ficheId: 'd', matiere: 'M', aujourdhui: AUJ, maintenant: MAINTENANT, intensite: 'normale', plafond: null },
+  );
+  const parId = new Map(r.etats.map((e) => [e.id, e]));
+  verifier('bloc su : garde son premier rappel à J+2', parId.get('d.b0')!.du, ajouterJours(AUJ, 2));
+  verifier('bloc su : écart de base inchangé', parId.get('d.b0')!.ecart, 2);
+  verifier('bloc raté : revient le lendemain', parId.get('d.b2')!.du, ajouterJours(AUJ, 1));
+}
+
 console.log('\nFAISABILITÉ');
 {
   const ok = faisabilite(10, 2, '2026-12-31', AUJ);
