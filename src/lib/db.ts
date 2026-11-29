@@ -418,6 +418,102 @@ export interface ActiviteAppareil extends Omit<Jour, 'jour'> {
   appareil: string;
 }
 
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Révision par blocs et planificateur par objectifs (format de fiche v2)
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * Calendrier d'un bloc essentiel du cours (arrêt, définition…).
+ *
+ * Règle de rappel (décidée avec l'utilisateur) : premier rappel 2 jours après
+ * la découverte ; ensuite, selon le dernier test — raté : le lendemain ; su :
+ * l'écart est multiplié (voir src/lib/planificateur.ts). Un bloc ne porte
+ * qu'un résultat binaire (su / pas su) : le taux d'une fiche est la part de
+ * ses blocs sus.
+ */
+export interface EtatBloc {
+  /** Identifiant du bloc, tel que le build le produit (« <fiche>.b<empreinte> »). */
+  id: string;
+  ficheId: string;
+  matiere: string;
+  /** Écart courant, en jours (avant application de l'intensité). */
+  ecart: number;
+  /** Prochaine date de rappel, AAAA-MM-JJ. */
+  du: string;
+  /** Dernier test : date ISO et résultat. */
+  dernier: { le: string; su: boolean } | null;
+  /** Nombre de tests, de réussites et d'oublis : historique, pas état. */
+  tests: number;
+  succes: number;
+  oublis: number;
+  /** Horodatage de la dernière écriture : arbitre la fusion entre appareils. */
+  majLe: string;
+}
+
+export type Intensite = 'soutenue' | 'normale' | 'legere';
+
+/** Un objectif : une échéance, des fiches entières, un rythme. */
+export interface Objectif {
+  id: string;
+  nom: string;
+  /** Échéance, AAAA-MM-JJ. */
+  echeance: string;
+  ficheIds: string[];
+  /** Rythme en fiches par jour (une découverte = 1, un rappel = ½). */
+  rythme: number;
+  intensite: Intensite;
+  /** Fiches déclarées prioritaires (jamais retirées d'office). */
+  prioritaires?: string[];
+  archive?: boolean;
+  creeLe: string;
+  majLe: string;
+}
+
+/** Un test d'un bloc : l'événement brut, conservé pour le journal des oublis. */
+export interface TestBloc {
+  id: string;
+  blocId: string;
+  ficheId: string;
+  matiere: string;
+  /** Horodatage ISO et jour AAAA-MM-JJ. */
+  le: string;
+  jour: string;
+  su: boolean;
+  /** D'où vient le résultat. */
+  source: 'tester' | 'exercice' | 'restitution' | 'ia';
+}
+
+export type ActiviteMesuree = 'pretest' | 'lecture' | 'essentiel' | 'tester' | 'exercices' | 'restitution' | 'flashcards' | 'quiz';
+
+/** Temps actif passé sur une fiche, pour une activité, un jour donné. */
+export interface Mesure {
+  /** « <ficheId>|<activite>|<jour> » : une ligne cumulée par jour. */
+  id: string;
+  ficheId: string;
+  matiere: string;
+  activite: ActiviteMesuree;
+  jour: string;
+  secondes: number;
+}
+
+/** Une restitution libre d'une fiche et sa correction. */
+export interface Restitution {
+  id: string;
+  ficheId: string;
+  matiere: string;
+  le: string;
+  texte: string;
+  /** Blocs jugés restitués et blocs essentiels de la fiche à ce moment. */
+  blocsSus: string[];
+  blocsTotal: string[];
+  /** Vrai si tous les blocs ont été restitués : la séance de la fiche est alors terminée. */
+  complete: boolean;
+  correction: 'auto' | 'ia';
+  /** Commentaire de l'IA (blocs manquants, erreurs), le cas échéant. */
+  retourIa?: string;
+}
+
 export interface Profil {
   xp: number;
   streakCourante: number;
@@ -445,10 +541,15 @@ interface SchemaRevinsp extends DBSchema {
   vmSessions: { key: number; value: SessionVeridical; indexes: { le: string } };
   revlog: { key: string; value: EntreeRevlog; indexes: { carteId: string } };
   activite: { key: string; value: ActiviteAppareil; indexes: { jour: string } };
+  blocs: { key: string; value: EtatBloc; indexes: { ficheId: string; du: string } };
+  objectifs: { key: string; value: Objectif };
+  testsBlocs: { key: string; value: TestBloc; indexes: { blocId: string; ficheId: string; jour: string } };
+  mesures: { key: string; value: Mesure; indexes: { ficheId: string; jour: string } };
+  restitutions: { key: string; value: Restitution; indexes: { ficheId: string } };
 }
 
 const NOM_BASE = 'revinsp';
-const VERSION = 10;
+const VERSION = 11;
 
 let promesse: Promise<IDBPDatabase<SchemaRevinsp>> | null = null;
 
@@ -524,6 +625,23 @@ export function db() {
         revlog.createIndex('carteId', 'carteId');
         const activite = base.createObjectStore('activite', { keyPath: 'id' });
         activite.createIndex('jour', 'jour');
+      }
+      if (ancienneVersion < 11) {
+        // Format de fiche v2 : calendrier par bloc, objectifs, tests, mesures
+        // du temps et restitutions libres.
+        const blocs = base.createObjectStore('blocs', { keyPath: 'id' });
+        blocs.createIndex('ficheId', 'ficheId');
+        blocs.createIndex('du', 'du');
+        base.createObjectStore('objectifs', { keyPath: 'id' });
+        const tests = base.createObjectStore('testsBlocs', { keyPath: 'id' });
+        tests.createIndex('blocId', 'blocId');
+        tests.createIndex('ficheId', 'ficheId');
+        tests.createIndex('jour', 'jour');
+        const mesures = base.createObjectStore('mesures', { keyPath: 'id' });
+        mesures.createIndex('ficheId', 'ficheId');
+        mesures.createIndex('jour', 'jour');
+        const restitutions = base.createObjectStore('restitutions', { keyPath: 'id' });
+        restitutions.createIndex('ficheId', 'ficheId');
       }
       if (ancienneVersion >= 1 && ancienneVersion < 7) {
         // FSRS remplace SM-2. Les cartes déjà vues repartent d'un état de
@@ -911,7 +1029,77 @@ const MAGASINS_PROGRESSION = [
   'difficultes',
   'revlog',
   'activite',
+  'blocs',
+  'objectifs',
+  'testsBlocs',
+  'mesures',
+  'restitutions',
 ] as const;
+
+
+/* --- Blocs, objectifs, tests, mesures, restitutions ----------------------- */
+
+export async function tousLesBlocs(): Promise<EtatBloc[]> {
+  return (await db()).getAll('blocs');
+}
+export async function blocsDeFiche(ficheId: string): Promise<EtatBloc[]> {
+  return (await db()).getAllFromIndex('blocs', 'ficheId', ficheId);
+}
+export async function lireBloc(id: string): Promise<EtatBloc | undefined> {
+  return (await db()).get('blocs', id);
+}
+export async function ecrireBloc(bloc: EtatBloc) {
+  await (await db()).put('blocs', bloc);
+}
+
+export async function tousLesObjectifs(): Promise<Objectif[]> {
+  return (await db()).getAll('objectifs');
+}
+export async function lireObjectif(id: string): Promise<Objectif | undefined> {
+  return (await db()).get('objectifs', id);
+}
+export async function ecrireObjectif(objectif: Objectif) {
+  await (await db()).put('objectifs', { ...objectif, majLe: new Date().toISOString() });
+}
+export async function supprimerObjectif(id: string) {
+  await (await db()).delete('objectifs', id);
+}
+
+export async function ajouterTestBloc(test: Omit<TestBloc, 'id'>) {
+  await (await db()).put('testsBlocs', { ...test, id: nouvelId() });
+}
+export async function tousLesTestsBlocs(): Promise<TestBloc[]> {
+  return (await db()).getAll('testsBlocs');
+}
+export async function testsDeFiche(ficheId: string): Promise<TestBloc[]> {
+  return (await db()).getAllFromIndex('testsBlocs', 'ficheId', ficheId);
+}
+
+/** Ajoute du temps actif à la ligne (fiche, activité, jour). */
+export async function ajouterMesure(ficheId: string, matiere: string, activite: ActiviteMesuree, secondes: number, jour = jourISO()) {
+  if (!(secondes > 0)) return;
+  const base = await db();
+  const id = `${ficheId}|${activite}|${jour}`;
+  const tx = base.transaction('mesures', 'readwrite');
+  const existante = await tx.store.get(id);
+  await tx.store.put({ id, ficheId, matiere, activite, jour, secondes: Math.round((existante?.secondes ?? 0) + secondes) });
+  await tx.done;
+}
+export async function toutesLesMesures(): Promise<Mesure[]> {
+  return (await db()).getAll('mesures');
+}
+
+export async function ajouterRestitution(restitution: Omit<Restitution, 'id'>): Promise<Restitution> {
+  const complete = { ...restitution, id: nouvelId() };
+  await (await db()).put('restitutions', complete);
+  return complete;
+}
+export async function restitutionsDeFiche(ficheId: string): Promise<Restitution[]> {
+  return (await db()).getAllFromIndex('restitutions', 'ficheId', ficheId);
+}
+export async function toutesLesRestitutions(): Promise<Restitution[]> {
+  return (await db()).getAll('restitutions');
+}
 
 /** Vide tous les magasins de progression, dans une seule transaction. */
 async function viderProgression(base: Awaited<ReturnType<typeof db>>) {
@@ -950,6 +1138,11 @@ export async function exporterTout() {
     reglagesNiveau: (await base.get('etat', 'reglagesNiveau')) as unknown,
     revlog: await base.getAll('revlog'),
     activite: await base.getAll('activite'),
+    blocs: await base.getAll('blocs'),
+    objectifs: await base.getAll('objectifs'),
+    testsBlocs: await base.getAll('testsBlocs'),
+    mesures: await base.getAll('mesures'),
+    restitutions: await base.getAll('restitutions'),
   };
 }
 
@@ -1171,6 +1364,27 @@ export async function importerTout(donnees: ExportProgression, mode: 'fusion' | 
       await base.add('vmSessions', sansId as SessionVeridical);
     }
   }
+
+  // Révision par blocs et planificateur (v11). Les tests, mesures et
+  // restitutions sont des événements à identifiant unique : union. Un bloc ou
+  // un objectif garde, en fusion, sa version la plus récemment écrite ; une
+  // mesure, la plus grande des deux durées (chaque appareil cumule les siennes
+  // sur sa propre ligne du jour, et deux appareils ne travaillent pas la même
+  // fiche à la même seconde).
+  for (const bloc of donnees.blocs ?? []) {
+    const local = mode === 'fusion' ? await base.get('blocs', bloc.id) : undefined;
+    await base.put('blocs', local && local.majLe > bloc.majLe ? local : bloc);
+  }
+  for (const objectif of donnees.objectifs ?? []) {
+    const local = mode === 'fusion' ? await base.get('objectifs', objectif.id) : undefined;
+    await base.put('objectifs', local && local.majLe > objectif.majLe ? local : objectif);
+  }
+  for (const test of donnees.testsBlocs ?? []) await base.put('testsBlocs', test);
+  for (const mesure of donnees.mesures ?? []) {
+    const local = mode === 'fusion' ? await base.get('mesures', mesure.id) : undefined;
+    await base.put('mesures', local && local.secondes > mesure.secondes ? local : mesure);
+  }
+  for (const restitution of donnees.restitutions ?? []) await base.put('restitutions', restitution);
 
   if (donnees.planification) await ecrireReglagesPlanification(donnees.planification);
   if (donnees.reglagesSession) await ecrireReglagesSession(donnees.reglagesSession);

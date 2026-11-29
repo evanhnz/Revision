@@ -269,6 +269,11 @@ export function fusionner(
     reglagesNiveau: local.reglagesNiveau ?? distant.reglagesNiveau,
     revlog,
     activite,
+    blocs: parCle(local.blocs, distant.blocs, (b) => b.id, (l, d) => (d.majLe > l.majLe ? d : l)),
+    objectifs: parCle(local.objectifs, distant.objectifs, (o) => o.id, (l, d) => (d.majLe > l.majLe ? d : l)),
+    testsBlocs: parCle(local.testsBlocs, distant.testsBlocs, (t) => t.id, (l) => l),
+    mesures: parCle(local.mesures, distant.mesures, (m) => m.id, (l, d) => (d.secondes > l.secondes ? d : l)),
+    restitutions: parCle(local.restitutions, distant.restitutions, (r) => r.id, (l) => l),
   };
 }
 
